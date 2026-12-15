@@ -4,7 +4,7 @@
 - **Demonstration:** Render an opaque cube and a semi-transparent red plane arranged so the cube is in front of the plane in one region and beside it in another. Read back the framebuffer: cube pixels match the opaque-only baseline, while uncovered plane pixels blend with the background. Add a second translucent plane and verify both contribute where they overlap.
 
 - [x] 1.1 Add a failing offscreen renderer regression that draws opaque and translucent geometry together; verify opaque foreground pixels remain unchanged and translucent depth does not block later translucent fragments.
-- [ ] 1.2 Implement an explicit opaque-then-translucent draw sequence with depth testing against opaque geometry and depth writes disabled for translucent draws; verify the offscreen regression passes.
+- [x] 1.2 Implement an explicit opaque-then-translucent draw sequence with depth testing against opaque geometry and depth writes disabled for translucent draws; verify the offscreen regression passes.
 - [ ] 1.3 Run the demonstration above and record the opaque-only baseline comparison and overlapping-translucent result.
 
 ## 2. Preserve Opacity in Shading Modes
