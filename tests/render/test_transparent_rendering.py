@@ -24,6 +24,7 @@ def test_translucent_planes_respect_opaque_depth(offscreen_context):
     # Sorting by nearest vertex draws blue first, even where red is behind blue.
     red = _plane(-0.5, 0.5, (1.0, 0.0, 0.0))
     blue = _plane(0.2, 0.2, (0.0, 0.0, 1.0))
+    foreground = _plane(0.85, 0.85, (1.0, 0.0, 0.0))
     camera = CameraOrthogonal()
     renderer = Renderer(offscreen_context, camera, SIZE, SceneAssets(cube, cube, cube))
     renderer.background_color = (0.0, 0.0, 0.0, 1.0)
@@ -40,6 +41,8 @@ def test_translucent_planes_respect_opaque_depth(offscreen_context):
         blue_only = _render_rgb(renderer, framebuffer, [blue, cube])
         mixed = _render_rgb(renderer, framebuffer, mixed_meshes)
         mixed_depth = _read_depth(framebuffer)
+        foreground_blend = _render_rgb(renderer, framebuffer, [foreground, cube])
+        foreground_depth = _read_depth(framebuffer)
         assert framebuffer.depth_mask
     finally:
         framebuffer.release()
@@ -64,6 +67,11 @@ def test_translucent_planes_respect_opaque_depth(offscreen_context):
     assert mixed[overlap][0] == red_only[overlap][0]
     assert 0 < mixed[overlap][2] < blue_only[overlap][2]
     np.testing.assert_array_equal(mixed_depth, opaque_depth)
+
+    cube_center = _pixel_at(camera, (-0.5, 0.0, 0.85))
+    assert covered[cube_center]
+    assert 0 < foreground_blend[cube_center][1] < opaque[cube_center][1]
+    np.testing.assert_array_equal(foreground_depth, opaque_depth)
 
 
 def _plane(left_z, right_z, color):
