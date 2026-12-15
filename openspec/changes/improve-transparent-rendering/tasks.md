@@ -5,7 +5,27 @@
 
 - [x] 1.1 Add a failing offscreen renderer regression that draws opaque and translucent geometry together; verify opaque foreground pixels remain unchanged and translucent depth does not block later translucent fragments.
 - [x] 1.2 Implement an explicit opaque-then-translucent draw sequence with depth testing against opaque geometry and depth writes disabled for translucent draws; verify the offscreen regression passes.
-- [ ] 1.3 Run the demonstration above and record the opaque-only baseline comparison and overlapping-translucent result.
+- [x] 1.3 Run the demonstration above and record the opaque-only baseline comparison and overlapping-translucent result.
+
+The [offscreen regression](../../../tests/render/test_transparent_rendering.py)
+used a 64 × 64 framebuffer on an Apple M3 Max (OpenGL 4.1 Metal - 91.7).
+All 196 cube pixels matched the opaque-only RGB baseline exactly in the mixed
+scene. The full depth readback also matched the opaque-only baseline.
+
+At the uncovered overlap pixel (x=36, y=34, measured from the lower left), the
+readback showed the red plane blending with the background and both planes
+contributing in the mixed scene.
+
+| Scene | RGB |
+| --- | --- |
+| Cube only | `(0, 0, 0)` |
+| Cube and red plane | `(183, 0, 0)` |
+| Cube and blue plane | `(0, 0, 164)` |
+| Cube and both planes | `(183, 0, 46)` |
+
+Before the fix, both planes produced `(0, 0, 164)` at the overlap because the
+blue plane's depth write blocked the later red fragment. The renderer,
+mesh-payload, and scene asset validation run passed all 182 tests.
 
 ## 2. Preserve Opacity in Shading Modes
 
