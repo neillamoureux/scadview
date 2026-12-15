@@ -245,7 +245,7 @@ class OpaqueMeshRenderee(MeshRenderee):
             self._ctx.disable(moderngl.CULL_FACE)
         self._ctx.enable(moderngl.DEPTH_TEST)
         self._ctx.disable(moderngl.BLEND)
-        self._ctx.depth_mask = True  # ty: ignore[unresolved-attribute]
+        self._ctx.fbo.depth_mask = True
         if self._vao is None:
             self._vao = create_vao_from_payload(self._ctx, self._program, self._mesh)
         self._vao.render()
@@ -334,14 +334,16 @@ class AlphaRenderee(Renderee):
         self._ctx.blend_func = (moderngl.SRC_ALPHA, moderngl.ONE_MINUS_SRC_ALPHA)
         self._ctx.enable(moderngl.DEPTH_TEST)
         self._ctx.enable(moderngl.BLEND)
-        self._ctx.depth_mask = False  # ty: ignore[unresolved-attribute]
+        framebuffer = self._ctx.fbo
+        depth_mask = framebuffer.depth_mask
+        framebuffer.depth_mask = False
         try:
             vao = self._vao
             if vao is None:
                 raise RuntimeError("transparent mesh VAO was not created")
             vao.render()
         finally:
-            self._ctx.depth_mask = True  # ty: ignore[unresolved-attribute]
+            framebuffer.depth_mask = depth_mask
 
 
 class AlphaMeshRenderee(MeshRenderee):
