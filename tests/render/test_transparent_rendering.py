@@ -117,20 +117,8 @@ def _pixel_at(camera, point):
     return y, x
 
 
-_INHERITS_OPAQUE_CULLING = pytest.mark.xfail(
-    strict=True, reason="Transparent draws still inherit opaque face culling"
-)
-
-
-@pytest.mark.parametrize(
-    ("view_side", "reverse_winding"),
-    [
-        pytest.param(1, False, id="positive-z-ccw"),
-        pytest.param(1, True, marks=_INHERITS_OPAQUE_CULLING, id="positive-z-cw"),
-        pytest.param(-1, False, marks=_INHERITS_OPAQUE_CULLING, id="negative-z-ccw"),
-        pytest.param(-1, True, id="negative-z-cw"),
-    ],
-)
+@pytest.mark.parametrize("reverse_winding", [False, True], ids=["ccw", "cw"])
+@pytest.mark.parametrize("view_side", [1, -1], ids=["positive-z", "negative-z"])
 def test_translucent_triangle_ignores_opaque_culling(
     offscreen_context, face_framebuffer, reverse_winding, view_side
 ):
@@ -168,6 +156,31 @@ def test_translucent_triangle_ignores_opaque_culling(
     )
     assert 0 < blended[0] < 255
     assert subsequent == baseline
+
+
+def test_translucent_draw_restores_disabled_render_state(
+    offscreen_context, face_framebuffer
+):
+    context = offscreen_context
+    framebuffer = face_framebuffer
+    program, model, view = _face_program(context, 1)
+    triangle = _face_triangle(True, (1.0, 0.0, 0.0), alpha=0.5)
+    translucent = create_mesh_renderee(context, program, triangle, model, view)
+    probe = create_vao_from_payload(context, program, triangle)
+
+    context.enable_only(0)
+    framebuffer.clear(depth=0.0)
+    probe.render()
+    baseline = _center_rgb(framebuffer)
+    assert baseline[0] > 0
+
+    framebuffer.clear(depth=0.0)
+    framebuffer.depth_mask = False
+    translucent.render()
+    assert _center_rgb(framebuffer) == (0, 0, 0)
+    assert not framebuffer.depth_mask
+    probe.render()
+    assert _center_rgb(framebuffer) == baseline
 
 
 def _face_program(context, view_side):
@@ -217,6 +230,7 @@ def _center_rgb(framebuffer):
 def face_framebuffer(offscreen_context):
     framebuffer = offscreen_context.simple_framebuffer(SIZE)
     framebuffer.use()
+    offscreen_context.blend_func = (moderngl.SRC_ALPHA, moderngl.ONE_MINUS_SRC_ALPHA)
     try:
         yield framebuffer
     finally:
