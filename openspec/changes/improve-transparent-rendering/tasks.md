@@ -88,5 +88,12 @@ direction. All eight offscreen tests passed.
 - **Depends on:** Groups 1, 2, and 3.
 - **Demonstration:** In the wx viewport, load a translucent shell around an opaque part and two intersecting colored translucent meshes. Orbit in perspective and orthographic views; toggle Grid, Edges, Axes, Gnomon, and Debug features. Confirm opaque occlusion, stable opacity, both-side visibility, and overlay layering; record any residual sorting artifacts at intersecting surfaces.
 
-- [ ] 4.1 Run targeted renderer and mesh-payload tests; verify all affected automated tests pass.
+- [x] 4.1 Run targeted renderer and mesh-payload tests; verify all affected automated tests pass.
 - [ ] 4.2 Run the demonstration above and record visual results and remaining limitations.
+
+Automated validation on macOS passed all 198 tests, including the offscreen
+OpenGL regressions, without skips.
+
+```sh
+uv run pytest -o log_cli=false -ra tests/render tests/test_mesh_payload.py tests/test_native_mesh_payload.py tests/test_scene_assets.py
+```
