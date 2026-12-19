@@ -1,5 +1,6 @@
 import logging
 import sys
+from unittest.mock import patch
 
 import moderngl
 import numpy as np
@@ -152,8 +153,15 @@ def test_translucent_triangle_ignores_opaque_culling(
     assert subsequent == baseline
 
 
-def test_translucent_draw_restores_disabled_render_state(
-    offscreen_context, framebuffer
+@pytest.mark.parametrize(
+    ("draw_error", "depth_writes"),
+    [
+        pytest.param(False, False, id="successful-draw"),
+        pytest.param(True, True, id="failed-draw"),
+    ],
+)
+def test_translucent_draw_restores_render_state(
+    offscreen_context, framebuffer, draw_error, depth_writes
 ):
     context = offscreen_context
     program, model, view = _face_program(context, 1)
@@ -168,10 +176,19 @@ def test_translucent_draw_restores_disabled_render_state(
     assert baseline[0] > 0
 
     framebuffer.clear(depth=0.0)
-    framebuffer.depth_mask = False
-    translucent.render()
+    framebuffer.depth_mask = depth_writes
+    if draw_error:
+        with (
+            patch.object(
+                moderngl.VertexArray, "render", side_effect=RuntimeError("draw failed")
+            ),
+            pytest.raises(RuntimeError, match="draw failed"),
+        ):
+            translucent.render()
+    else:
+        translucent.render()
     assert _center_rgb(framebuffer) == (0, 0, 0)
-    assert not framebuffer.depth_mask
+    assert framebuffer.depth_mask == depth_writes
     probe.render()
     assert _center_rgb(framebuffer) == baseline
 
