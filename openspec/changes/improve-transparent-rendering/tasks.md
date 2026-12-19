@@ -41,7 +41,7 @@ mesh-payload, and scene asset validation run passed all 182 tests.
 - **Depends on:** Group 1, to establish the transparent pass and depth behavior; independent of Group 2.
 - **Demonstration:** Render an open translucent triangle with front and reversed winding, plus a closed translucent shell. View each from both sides after an opaque draw that enables face culling. The documented transparent policy must produce consistent visibility from either winding and leave the next opaque draw's state and output unchanged.
 
-- [ ] 3.1 Add failing renderer regressions for front- and back-facing translucent triangles after an opaque draw changes culling; verify both winding cases expose inherited-state behavior.
+- [x] 3.1 Add failing renderer regressions for front- and back-facing translucent triangles after an opaque draw changes culling; verify both winding cases expose inherited-state behavior.
 - [ ] 3.2 Set transparent face-culling policy explicitly and restore relevant GL state after the pass; verify winding and state-restoration regressions pass.
 - [ ] 3.3 Run the demonstration above and record both winding/view directions and the subsequent opaque-draw result.
 

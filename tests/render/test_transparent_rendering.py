@@ -10,7 +10,13 @@ from trimesh.creation import box
 from scadview.api.colors import set_mesh_color
 from scadview.mesh_payload import mesh_to_payload
 from scadview.render.camera import CameraOrthogonal
+from scadview.render.mesh_renderee import (
+    OpaqueMeshRenderee,
+    create_mesh_renderee,
+    create_vao_from_payload,
+)
 from scadview.render.renderer import Renderer
+from scadview.render.shader_program import ShaderProgram, ShaderVar
 from scadview.scene_assets import SceneAssets
 
 logger = logging.getLogger(__name__)
@@ -109,6 +115,112 @@ def _pixel_at(camera, point):
     clip = np.array([*point, 1.0]) @ camera.view_matrix @ camera.projection_matrix
     x, y = ((clip[:2] / clip[3] + 1) * np.array(SIZE) / 2).astype(int)
     return y, x
+
+
+_INHERITS_OPAQUE_CULLING = pytest.mark.xfail(
+    strict=True, reason="Transparent draws still inherit opaque face culling"
+)
+
+
+@pytest.mark.parametrize(
+    ("view_side", "reverse_winding"),
+    [
+        pytest.param(1, False, id="positive-z-ccw"),
+        pytest.param(1, True, marks=_INHERITS_OPAQUE_CULLING, id="positive-z-cw"),
+        pytest.param(-1, False, marks=_INHERITS_OPAQUE_CULLING, id="negative-z-ccw"),
+        pytest.param(-1, True, id="negative-z-cw"),
+    ],
+)
+def test_translucent_triangle_ignores_opaque_culling(
+    offscreen_context, face_framebuffer, reverse_winding, view_side
+):
+    context = offscreen_context
+    framebuffer = face_framebuffer
+    program, model, view = _face_program(context, view_side)
+    seed = _opaque_culling_draw(context, program)
+    triangle = _face_triangle(reverse_winding, (1.0, 0.0, 0.0), alpha=0.5)
+    translucent = create_mesh_renderee(context, program, triangle, model, view)
+    opaque = _face_triangle(reverse_winding, (0.0, 1.0, 0.0), alpha=1.0)
+    opaque_probe = create_vao_from_payload(context, program, opaque)
+
+    framebuffer.clear()
+    seed.render()
+    opaque_probe.render()
+    baseline = _center_rgb(framebuffer)
+    assert bool(baseline[1]) == (reverse_winding == (view_side < 0))
+
+    framebuffer.clear()
+    seed.render()
+    translucent.render()
+    blended = _center_rgb(framebuffer)
+    assert framebuffer.depth_mask
+    framebuffer.clear()
+    # Submit without resetting GL state so a culling leak changes the output.
+    opaque_probe.render()
+    subsequent = _center_rgb(framebuffer)
+    logger.info(
+        "Triangle view Z=%+d reverse=%s, blended=%s, opaque baseline=%s subsequent=%s",
+        view_side,
+        reverse_winding,
+        blended,
+        baseline,
+        subsequent,
+    )
+    assert 0 < blended[0] < 255
+    assert subsequent == baseline
+
+
+def _face_program(context, view_side):
+    shader = ShaderProgram(
+        context,
+        "main_vertex.glsl",
+        "main_fragment.glsl",
+        {
+            ShaderVar.MODEL_MATRIX: "m_model",
+            ShaderVar.VIEW_MATRIX: "m_camera",
+            ShaderVar.PROJECTION_MATRIX: "m_proj",
+        },
+    )
+    model = np.eye(4, dtype="f4")
+    view = np.diag([view_side, 1, view_side, 1]).astype("f4")
+    projection = np.diag([1, 1, -1, 1]).astype("f4")
+    shader.update_program_var(ShaderVar.MODEL_MATRIX, model)
+    shader.update_program_var(ShaderVar.VIEW_MATRIX, view)
+    shader.update_program_var(ShaderVar.PROJECTION_MATRIX, projection)
+    return shader.program, model, view
+
+
+def _opaque_culling_draw(context, program):
+    mesh = box(extents=(0.2, 0.2, 0.2))
+    mesh.apply_translation((0.7, 0, 0))
+    return OpaqueMeshRenderee(
+        context, program, mesh_to_payload(mesh), cull_back_face=True
+    )
+
+
+def _face_triangle(reverse_winding, color, alpha):
+    mesh = Trimesh(
+        vertices=[[-0.4, -0.4, 0.0], [0.4, -0.4, 0.0], [0.0, 0.4, 0.0]],
+        faces=[[0, 2, 1] if reverse_winding else [0, 1, 2]],
+        process=False,
+    )
+    set_mesh_color(mesh, color, alpha=alpha)
+    return mesh_to_payload(mesh)
+
+
+def _center_rgb(framebuffer):
+    center = (SIZE[0] // 2, SIZE[1] // 2, 1, 1)
+    return tuple(framebuffer.read(viewport=center, components=3))
+
+
+@pytest.fixture
+def face_framebuffer(offscreen_context):
+    framebuffer = offscreen_context.simple_framebuffer(SIZE)
+    framebuffer.use()
+    try:
+        yield framebuffer
+    finally:
+        framebuffer.release()
 
 
 @pytest.fixture
