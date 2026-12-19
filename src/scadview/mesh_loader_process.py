@@ -907,12 +907,12 @@ class MeshLoaderProcess(Process):
         logger.setLevel(self._log_level)
 
         while True:
-            self._drain_load_events()
+            published_event = self._publish_pending_load_event()
             self._reap_load_workers()
             self._reap_export_workers()
             try:
                 command = self._command_queue.get(
-                    timeout=self.COMMAND_QUEUE_CHECK_TIMEOUT
+                    timeout=0 if published_event else self.COMMAND_QUEUE_CHECK_TIMEOUT
                 )
             except queue.Empty:
                 continue
@@ -931,16 +931,16 @@ class MeshLoaderProcess(Process):
             else:
                 logger.warning(f"Unknown command received: {command}")
 
-    def _drain_load_events(self) -> None:
+    def _publish_pending_load_event(self) -> bool:
         load_events = getattr(self, "_load_events", None)
         if load_events is None:
-            return
-        while True:
-            try:
-                result = load_events.get_nowait()
-            except queue.Empty:
-                return
-            self._publish_load_result(result)
+            return False
+        try:
+            result = load_events.get_nowait()
+        except queue.Empty:
+            return False
+        self._publish_load_result(result)
+        return True
 
     def _publish_load_result(self, result: LoadResult) -> None:
         while True:
@@ -1017,7 +1017,7 @@ class MeshLoaderProcess(Process):
         export_workers_finished = self._join_export_workers(export_deadline)
         if not load_workers_finished or not export_workers_finished:
             return
-        self._drain_load_events()
+        self._publish_pending_load_event()
         self._drain_export_completions()
         self._command_queue.close()
         self._load_queue.close()

@@ -245,7 +245,7 @@ class OpaqueMeshRenderee(MeshRenderee):
             self._ctx.disable(moderngl.CULL_FACE)
         self._ctx.enable(moderngl.DEPTH_TEST)
         self._ctx.disable(moderngl.BLEND)
-        self._ctx.depth_mask = True  # ty: ignore[unresolved-attribute]
+        self._ctx.fbo.depth_mask = True
         if self._vao is None:
             self._vao = create_vao_from_payload(self._ctx, self._program, self._mesh)
         self._vao.render()
@@ -329,19 +329,25 @@ class AlphaRenderee(Renderee):
         self._resort_verts = False
 
     def render(self) -> None:
+        """Blend both sides of translucent faces against the opaque depth buffer."""
         if self._resort_verts:
             self._sort_buffers()
-        self._ctx.blend_func = (moderngl.SRC_ALPHA, moderngl.ONE_MINUS_SRC_ALPHA)
-        self._ctx.enable(moderngl.DEPTH_TEST)
-        self._ctx.enable(moderngl.BLEND)
-        self._ctx.depth_mask = False  # ty: ignore[unresolved-attribute]
+        vao = self._vao
+        if vao is None:
+            raise RuntimeError("transparent mesh VAO was not created")
+        framebuffer = self._ctx.fbo
+        depth_mask = framebuffer.depth_mask
+        scope = self._ctx.scope(
+            framebuffer=framebuffer, enable_only=moderngl.DEPTH_TEST | moderngl.BLEND
+        )
         try:
-            vao = self._vao
-            if vao is None:
-                raise RuntimeError("transparent mesh VAO was not created")
-            vao.render()
+            # ModernGL's Scope.__exit__ stub misstates its argument types.
+            with scope:  # ty: ignore[invalid-context-manager]
+                framebuffer.depth_mask = False
+                vao.render()
         finally:
-            self._ctx.depth_mask = True  # ty: ignore[unresolved-attribute]
+            framebuffer.depth_mask = depth_mask
+            scope.release()
 
 
 class AlphaMeshRenderee(MeshRenderee):

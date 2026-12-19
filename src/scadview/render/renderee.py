@@ -75,18 +75,20 @@ class GnomonRenderee(Renderee):
             raise e
 
     def render(self) -> None:
-        self._ctx.viewport = (
-            0,
-            0,
-            int(self._window_size[0] * self.WINDOW_DIM_FRAC),
-            int(self._window_size[1] * self.WINDOW_DIM_FRAC),
-        )
         if self._vao is None:
             self._vao = self._create_vao()
-        self._vao.render(mode=moderngl.LINES)
-        self._ctx.viewport = (
-            0,
-            0,
-            int(self._window_size[0]),
-            int(self._window_size[1]),
-        )
+        viewport = self._ctx.viewport
+        scope = self._ctx.scope(framebuffer=self._ctx.fbo, enable_only=0)
+        try:
+            # ModernGL's Scope.__exit__ stub misstates its argument types.
+            with scope:  # ty: ignore[invalid-context-manager]
+                self._ctx.viewport = (
+                    0,
+                    0,
+                    int(self._window_size[0] * self.WINDOW_DIM_FRAC),
+                    int(self._window_size[1] * self.WINDOW_DIM_FRAC),
+                )
+                self._vao.render(mode=moderngl.LINES)
+        finally:
+            self._ctx.viewport = viewport
+            scope.release()
