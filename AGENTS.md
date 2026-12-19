@@ -32,6 +32,11 @@ If guidance conflicts, follow this precedence:
 
 ## Working Rules
 
+- Use the `model-router` skill by default for substantive software-development
+  tasks, including implementation, debugging, refactoring, tests, code review,
+  architecture, configuration, and repository work. Classify the task before
+  substantial work and follow the skill's routing instructions. Simple bounded
+  tasks remain in the primary session.
 - Keep dependency direction aligned with `ARCHITECTURE.md`.
 - Do not introduce cross-layer coupling between UI, controller, loader process,
   and renderer.

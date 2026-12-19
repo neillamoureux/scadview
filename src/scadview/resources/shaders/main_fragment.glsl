@@ -1,6 +1,5 @@
 #version 330
 out vec4 fragColor;
-// uniform vec4 color;
 uniform bool show_grid;
 uniform bool show_edges;
 
@@ -11,26 +10,22 @@ in vec4 color;
 in vec3 normal; // expected to be normalized
 in vec3 edge_detect; // if one component is close to 0, then close to edge
 
-vec4 gridColor;
-
 float on_grid(float pos, float spacing, float frac_width) {
     // return 1.0 if pos is between spacing * n - spacing * frac_width and spacing * n + spacing * frac_width
     return step(pos / spacing - floor(pos/spacing), frac_width)
     + step(1.0 - frac_width, pos / spacing - floor(pos/spacing));
 }
 
-vec4 grid_color(vec3 pos, float spacing, float frac_width) {
-    vec3 n = normalize(w_normal);
-    return vec4(
+vec3 grid_color(vec3 pos, float spacing, float frac_width) {
+    return vec3(
         on_grid(pos.x, spacing, frac_width) * sqrt(dot(w_normal.yz, w_normal.yz)),
         on_grid(pos.y, spacing, frac_width) * sqrt(dot(w_normal.xz, w_normal.xz)),
-        on_grid(pos.z, spacing, frac_width) * sqrt(dot(w_normal.xy, w_normal.xy)),
-        1.0
+        on_grid(pos.z, spacing, frac_width) * sqrt(dot(w_normal.xy, w_normal.xy))
     );
 }
 
-vec4 combined_grid_color(vec3 pos, int levels, float[5] spacings, float frac_width) {
-    vec4 combined_color = vec4(0.0, 0.0, 0.0, 0.0);
+vec3 combined_grid_color(vec3 pos, int levels, float[5] spacings, float frac_width) {
+    vec3 combined_color = vec3(0.0);
     for (int i = 0; i < levels; i++) {
         combined_color += grid_color(pos, spacings[i], frac_width);
     }
@@ -39,27 +34,20 @@ vec4 combined_grid_color(vec3 pos, int levels, float[5] spacings, float frac_wid
 
 void main() {
     vec3 light_dir = normalize(vec3(-1.0, 1.0, 1.0));
+    vec3 shaded_rgb = color.rgb;
     if (show_grid) {
-        vec4 grid = combined_grid_color(w_pos, 3, float[5](0.1, 1.0, 10.0, 0.0, 0.0), 0.05);
-        float is_grid = dot(grid.rgb, vec3(1.0)); 
-
-        if (is_grid == 0.0) {
-            fragColor = color;
-        } else {
-            vec3 blended = mix(color.rgb, grid.rgb, 0.5);
-            fragColor = vec4(blended, color.a);
+        vec3 grid = combined_grid_color(w_pos, 3, float[5](0.1, 1.0, 10.0, 0.0, 0.0), 0.05);
+        if (dot(grid, vec3(1.0)) > 0.0) {
+            shaded_rgb = mix(shaded_rgb, grid, 0.5);
         }
-    } else {
-        fragColor = color;
     }
 
     if (show_edges) {
         float edge_nearness = min(min(edge_detect.x, edge_detect.y), edge_detect.z);
         edge_nearness = pow(edge_nearness, 0.1);
-        vec4 edge_color = vec4(edge_nearness, edge_nearness, edge_nearness, color.a);
-        fragColor = mix(fragColor, edge_color, 0.5);
+        shaded_rgb = mix(shaded_rgb, vec3(edge_nearness), 0.5);
     }
-    float l = dot(light_dir, normal);
-    fragColor = vec4(fragColor.rgb * (0.25 + max(l, 0.0) * 0.75), fragColor.a);
+    float l = dot(light_dir, normal) + 0.8;
+    fragColor = vec4(shaded_rgb * (0.25 + abs(l) * 0.75), color.a);
 }
 
