@@ -1,5 +1,6 @@
 import logging
 import sys
+from dataclasses import replace
 from unittest.mock import patch
 
 import moderngl
@@ -9,6 +10,7 @@ from trimesh import Trimesh
 from trimesh.creation import box
 
 from scadview.api.colors import set_mesh_color
+from scadview.mesh_loader_process import LoadEventChannel, LoadWorker
 from scadview.mesh_payload import mesh_to_payload
 from scadview.render.camera import CameraOrthogonal
 from scadview.render.mesh_renderee import (
@@ -18,7 +20,7 @@ from scadview.render.mesh_renderee import (
 )
 from scadview.render.renderer import Renderer
 from scadview.render.shader_program import ShaderProgram, ShaderVar
-from scadview.scene_assets import SceneAssets
+from scadview.scene_assets import SceneAssets, create_scene_assets
 
 logger = logging.getLogger(__name__)
 SIZE = (64, 64)
@@ -91,13 +93,21 @@ def _plane(left_z, right_z, color, *, alpha=0.5):
     return mesh_to_payload(mesh)
 
 
-def _render_rgb(renderer, framebuffer, mesh, *, show_grid=False, show_edges=False):
+def _render_rgb(
+    renderer,
+    framebuffer,
+    mesh,
+    *,
+    show_grid=False,
+    show_edges=False,
+    show_gnomon=False,
+    show_axes=False,
+):
     renderer.load_mesh(mesh)
-    renderer.render(
-        show_grid=show_grid, show_edges=show_edges, show_gnomon=False, show_axes=False
-    )
+    renderer.render(show_grid, show_edges, show_gnomon, show_axes)
+    width, height = framebuffer.size
     return np.frombuffer(framebuffer.read(components=3), dtype=np.uint8).reshape(
-        SIZE[1], SIZE[0], 3
+        height, width, 3
     )
 
 
@@ -266,8 +276,8 @@ def _center_rgb(framebuffer):
 
 
 @pytest.fixture
-def framebuffer(offscreen_context):
-    framebuffer = offscreen_context.simple_framebuffer(SIZE)
+def framebuffer(offscreen_context, request):
+    framebuffer = offscreen_context.simple_framebuffer(getattr(request, "param", SIZE))
     framebuffer.use()
     offscreen_context.blend_func = (moderngl.SRC_ALPHA, moderngl.ONE_MINUS_SRC_ALPHA)
     try:
@@ -338,6 +348,115 @@ def test_shading_preserves_material_opacity(
         # stored as 128/255, so the white background contributes 127 levels.
         background_contribution = white[covered].astype(int) - black[covered]
         np.testing.assert_allclose(background_contribution, 127, atol=1, rtol=0)
+
+
+@pytest.mark.parametrize("framebuffer", [(256, 256)], indirect=True)
+def test_debug_features_render_with_viewport_overlays(
+    offscreen_context, framebuffer, tmp_path
+):
+    module = tmp_path / "debug_scene.py"
+    module.write_text(
+        """from trimesh.creation import box
+from scadview import Color, feature, set_mesh_color
+
+def create_mesh():
+    part = box((0.7, 1.2, 0.3)).apply_translation((-0.5, 0, 0.35))
+    panel = box((2.0, 1.4, 0.1)).apply_translation((0, 0, -0.3))
+    return [
+        feature("part", set_mesh_color(part, Color.RED)),
+        feature("panel", set_mesh_color(panel, Color.BLUE, alpha=0.5)),
+        set_mesh_color(box(), Color.MAGENTA),
+    ]
+"""
+    )
+    queue = LoadEventChannel()
+    LoadWorker(str(module), queue, debug_features=True).load()
+    result = queue.get_nowait()
+    assert result.debug and result.complete
+    assert isinstance(result.payload, list)
+    opaque, translucent = result.payload
+    assert translucent.color is not None and translucent.color[3] == 128
+
+    assets = create_scene_assets()
+    green_axes = replace(assets.base_axes, color=np.array([0, 255, 0, 255], "u1"))
+    renderer = Renderer(
+        offscreen_context,
+        CameraOrthogonal(),
+        framebuffer.size,
+        replace(assets, base_axes=green_axes),
+    )
+    renderer.indicate_load_status(result.status)
+    renderer.load_mesh(result.payload)
+    renderer.frame(np.array([-0.4, 0.6, -1]), np.array([0, 1, 0]))
+
+    options = dict(show_grid=True, show_edges=True)
+    opaque_only = _render_rgb(renderer, framebuffer, opaque, **options)
+    mixed = _render_rgb(renderer, framebuffer, result.payload, **options)
+    with_axes = _render_rgb(
+        renderer, framebuffer, result.payload, show_axes=True, **options
+    )
+    scene = _render_rgb(
+        renderer,
+        framebuffer,
+        result.payload,
+        show_axes=True,
+        show_gnomon=True,
+        **options,
+    )
+    red, green, blue = np.moveaxis(with_axes, -1, 0)
+    assert ((green > red) & (green > blue)).any()
+    assert np.all(with_axes == 0, axis=2).any()
+    assert np.any(scene != with_axes)
+
+    foreground = (opaque_only[:, :, 0] > opaque_only[:, :, 2]) & (
+        opaque_only[:, :, 0] > opaque_only[:, :, 1]
+    )
+    unchanged_by_overlays = np.all(scene == mixed, axis=2)
+    np.testing.assert_array_equal(
+        scene[foreground & unchanged_by_overlays],
+        opaque_only[foreground & unchanged_by_overlays],
+    )
+    assert (foreground & unchanged_by_overlays).any()
+    assert (np.any(mixed != opaque_only, axis=2) & unchanged_by_overlays).any()
+    assert framebuffer.depth_mask
+
+
+@pytest.mark.parametrize("alpha", [1.0, 0.5], ids=["opaque", "translucent"])
+def test_gnomon_draws_over_model_geometry(offscreen_context, framebuffer, alpha):
+    anchor = mesh_to_payload(box())
+    camera = CameraOrthogonal()
+    renderer = Renderer(
+        offscreen_context, camera, SIZE, SceneAssets(anchor, anchor, anchor)
+    )
+    renderer.background_color = (0, 0, 0, 1)
+    empty = _render_rgb(renderer, framebuffer, [])
+    gnomon_only = _render_rgb(renderer, framebuffer, [], show_gnomon=True)
+    gnomon_pixels = np.any(gnomon_only != empty, axis=2)
+    assert gnomon_pixels.any()
+
+    # Fill the lower-left corner in front of the gnomon's depth range.
+    corners = np.array(
+        [
+            [-1, -1, -0.98, 1],
+            [-0.5, -1, -0.98, 1],
+            [-0.5, -0.5, -0.98, 1],
+            [-1, -0.5, -0.98, 1],
+        ]
+    )
+    world = corners @ np.linalg.inv(camera.view_matrix @ camera.projection_matrix)
+    mesh = Trimesh(vertices=world[:, :3], faces=[[0, 1, 2], [0, 2, 3]], process=False)
+    panel = mesh_to_payload(set_mesh_color(mesh, (1.0, 1.0, 1.0), alpha=alpha))
+
+    model = _render_rgb(renderer, framebuffer, panel)
+    model_depth = _read_depth(framebuffer)
+    with_gnomon = _render_rgb(renderer, framebuffer, panel, show_gnomon=True)
+    assert np.all(np.any(model[gnomon_pixels] != empty[gnomon_pixels], axis=1))
+    np.testing.assert_array_equal(
+        with_gnomon[gnomon_pixels], gnomon_only[gnomon_pixels]
+    )
+    np.testing.assert_array_equal(with_gnomon[~gnomon_pixels], model[~gnomon_pixels])
+    np.testing.assert_array_equal(_read_depth(framebuffer), model_depth)
+    assert offscreen_context.viewport == (0, 0, *SIZE)
 
 
 @pytest.fixture

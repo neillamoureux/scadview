@@ -88,5 +88,55 @@ direction. All eight offscreen tests passed.
 - **Depends on:** Groups 1, 2, and 3.
 - **Demonstration:** In the wx viewport, load a translucent shell around an opaque part and two intersecting colored translucent meshes. Orbit in perspective and orthographic views; toggle Grid, Edges, Axes, Gnomon, and Debug features. Confirm opaque occlusion, stable opacity, both-side visibility, and overlay layering; record any residual sorting artifacts at intersecting surfaces.
 
-- [ ] 4.1 Run targeted renderer and mesh-payload tests; verify all affected automated tests pass.
-- [ ] 4.2 Run the demonstration above and record visual results and remaining limitations.
+- [x] 4.1 Run targeted renderer and mesh-payload tests; verify all affected automated tests pass.
+- [x] 4.2 Run the demonstration above and record visual results and remaining limitations.
+
+Automated validation on macOS passed all 201 tests, including the offscreen
+OpenGL regressions, without skips. The overlay regression loads actual Debug
+feature payloads and checks opaque occlusion, translucent contribution, Axes,
+labels, and Gnomon with Grid and Edges enabled. Two gnomon regressions verify
+that it appears over opaque and translucent geometry while preserving the
+scene depth buffer and viewport.
+
+```sh
+uv run pytest -o log_cli=false -ra tests/render tests/test_mesh_payload.py tests/test_native_mesh_payload.py tests/test_scene_assets.py
+```
+
+The macOS wx viewport loaded a temporary Trimesh scene with an opaque yellow
+box inside a 25%-opacity cyan box shell, 50%-opacity red and blue open panels
+crossing at their centers, and a small unmarked magenta box. The shell and its
+enclosed part shared a center left of the axes origin. The panels shared a
+center right of the origin, with different rotations about Z. The four main
+meshes were marked as features.
+
+Captured the wx canvas at the standard XYZ view and at eight 45° orbit steps
+in each of perspective and orthographic projection. Grid, Edges, Axes (with
+numeric labels), and Gnomon were checked individually and together. Debug
+features was toggled on and back off through the frame's action handler.
+
+| Check | Observed in the wx viewport |
+| --- | --- |
+| Shell and opaque part | The yellow box stayed distinct inside the cyan shell. The front shell tinted the part and rear shell faces remained occluded where the part covered them. |
+| Grid and Edges | Grid and triangle edges changed surface shading. The panels and shell still showed the background or geometry behind them. The framebuffer regressions cover exact alpha preservation. |
+| Both sides and intersections | Both panels remained visible when viewed from opposite sides, with a thin silhouette near edge-on. The overlap showed both colors, with abrupt changes along triangle boundaries at some orbit angles. |
+| Axes, labels, and gnomon | Axes and numeric labels remained visible across translucent regions. The gnomon stayed visible in the lower-left corner and rotated with the camera. Labels were crowded at a few oblique angles. |
+| Debug features | In both projections, Debug hid the unmarked magenta box while the four marked meshes and overlays remained visible. After disabling Debug, the perspective viewport matched the 995 × 780 pre-toggle RGB capture pixel for pixel. |
+
+A follow-up wx capture placed a gray panel directly under the entire gnomon.
+The panel was rendered at full opacity and at 50% opacity with the same camera
+and placement. Counts below compare each panel's Gnomon-on and Gnomon-off
+captures against the gnomon drawn over the empty viewport.
+
+| Projection | Reference gnomon pixels | Visible over opaque before / after | Visible over translucent before / after |
+| --- | ---: | ---: | ---: |
+| Perspective | 352 | 0 / 352 | 352 / 352 |
+| Orthographic | 337 | 13 / 337 | 337 / 337 |
+
+After isolating the gnomon draw from scene depth testing, all three lines were
+visible over both materials in both projections. The toggle changed only
+pixels in the reference gnomon footprint.
+
+The intersection changes are a limitation of sorting whole triangles for alpha
+blending. This check inspected discrete canvas captures from one macOS viewport
+configuration. Live mouse interaction, animation smoothness, and other
+platforms remain unverified.
