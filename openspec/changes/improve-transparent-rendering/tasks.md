@@ -33,7 +33,7 @@ mesh-payload, and scene asset validation run passed all 182 tests.
 - **Demonstration:** Render identical zero-alpha and half-alpha meshes over a contrasting opaque background. Capture a baseline with Grid and Edges off, then toggle each mode separately and together. Zero-alpha pixels must remain identical to the background; half-alpha pixels must retain the same compositing opacity while their RGB shading may change.
 
 - [x] 2.1 Add failing shader or framebuffer regressions for zero-alpha and partial-alpha meshes with lighting, Grid, and Edges enabled; verify the tests detect alpha changes caused by shading.
-- [ ] 2.2 Update fragment shading to apply lighting, Grid, and Edges to RGB while retaining material alpha; verify all opacity regressions pass.
+- [x] 2.2 Update fragment shading to apply lighting, Grid, and Edges to RGB while retaining material alpha; verify all opacity regressions pass.
 - [ ] 2.3 Run the demonstration above and record pixel comparisons with Grid and Edges independently and together.
 
 ## 3. Make Transparent Face Rendering Independent of Opaque State
