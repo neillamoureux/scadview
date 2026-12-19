@@ -329,6 +329,7 @@ class AlphaRenderee(Renderee):
         self._resort_verts = False
 
     def render(self) -> None:
+        """Blend both sides of translucent faces against the opaque depth buffer."""
         if self._resort_verts:
             self._sort_buffers()
         vao = self._vao

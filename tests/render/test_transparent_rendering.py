@@ -23,7 +23,7 @@ logger = logging.getLogger(__name__)
 SIZE = (64, 64)
 
 
-def test_translucent_planes_respect_opaque_depth(offscreen_context):
+def test_translucent_planes_respect_opaque_depth(offscreen_context, framebuffer):
     cube_mesh = box(extents=(0.6, 0.6, 0.6))
     cube_mesh.apply_translation((-0.5, 0, 0.45))
     cube = mesh_to_payload(cube_mesh)
@@ -38,20 +38,15 @@ def test_translucent_planes_respect_opaque_depth(offscreen_context):
     renderer.load_mesh(mixed_meshes)
     renderer.frame(np.array([0, 0, -1]), np.array([0, 1, 0]))
 
-    framebuffer = offscreen_context.simple_framebuffer(SIZE)
-    framebuffer.use()
-    try:
-        opaque = _render_rgb(renderer, framebuffer, cube)
-        opaque_depth = _read_depth(framebuffer)
-        red_only = _render_rgb(renderer, framebuffer, [red, cube])
-        blue_only = _render_rgb(renderer, framebuffer, [blue, cube])
-        mixed = _render_rgb(renderer, framebuffer, mixed_meshes)
-        mixed_depth = _read_depth(framebuffer)
-        foreground_blend = _render_rgb(renderer, framebuffer, [foreground, cube])
-        foreground_depth = _read_depth(framebuffer)
-        assert framebuffer.depth_mask
-    finally:
-        framebuffer.release()
+    opaque = _render_rgb(renderer, framebuffer, cube)
+    opaque_depth = _read_depth(framebuffer)
+    red_only = _render_rgb(renderer, framebuffer, [red, cube])
+    blue_only = _render_rgb(renderer, framebuffer, [blue, cube])
+    mixed = _render_rgb(renderer, framebuffer, mixed_meshes)
+    mixed_depth = _read_depth(framebuffer)
+    foreground_blend = _render_rgb(renderer, framebuffer, [foreground, cube])
+    foreground_depth = _read_depth(framebuffer)
+    assert framebuffer.depth_mask
 
     covered = opaque_depth < 1.0
     overlap = _pixel_at(camera, (0.0, 0.1, 0.0))
@@ -120,10 +115,9 @@ def _pixel_at(camera, point):
 @pytest.mark.parametrize("reverse_winding", [False, True], ids=["ccw", "cw"])
 @pytest.mark.parametrize("view_side", [1, -1], ids=["positive-z", "negative-z"])
 def test_translucent_triangle_ignores_opaque_culling(
-    offscreen_context, face_framebuffer, reverse_winding, view_side
+    offscreen_context, framebuffer, reverse_winding, view_side
 ):
     context = offscreen_context
-    framebuffer = face_framebuffer
     program, model, view = _face_program(context, view_side)
     seed = _opaque_culling_draw(context, program)
     triangle = _face_triangle(reverse_winding, (1.0, 0.0, 0.0), alpha=0.5)
@@ -159,10 +153,9 @@ def test_translucent_triangle_ignores_opaque_culling(
 
 
 def test_translucent_draw_restores_disabled_render_state(
-    offscreen_context, face_framebuffer
+    offscreen_context, framebuffer
 ):
     context = offscreen_context
-    framebuffer = face_framebuffer
     program, model, view = _face_program(context, 1)
     triangle = _face_triangle(True, (1.0, 0.0, 0.0), alpha=0.5)
     translucent = create_mesh_renderee(context, program, triangle, model, view)
@@ -184,11 +177,8 @@ def test_translucent_draw_restores_disabled_render_state(
 
 
 @pytest.mark.parametrize("view_side", [1, -1], ids=["positive-z", "negative-z"])
-def test_translucent_shell_blends_both_faces(
-    offscreen_context, face_framebuffer, view_side
-):
+def test_translucent_shell_blends_both_faces(offscreen_context, framebuffer, view_side):
     context = offscreen_context
-    framebuffer = face_framebuffer
     program, model, view = _face_program(context, view_side)
     seed = _opaque_culling_draw(context, program)
     mesh = box(extents=(0.8, 0.8, 0.4))
@@ -259,7 +249,7 @@ def _center_rgb(framebuffer):
 
 
 @pytest.fixture
-def face_framebuffer(offscreen_context):
+def framebuffer(offscreen_context):
     framebuffer = offscreen_context.simple_framebuffer(SIZE)
     framebuffer.use()
     offscreen_context.blend_func = (moderngl.SRC_ALPHA, moderngl.ONE_MINUS_SRC_ALPHA)
