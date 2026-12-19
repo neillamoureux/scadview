@@ -1088,11 +1088,52 @@ def test_loader_coordinator_publishes_load_events_and_propagates_transport_failu
     process._load_events.put_latest(result)
 
     with pytest.raises(OSError, match="load result queue closed"):
-        process._drain_load_events()
+        process._publish_pending_load_event()
 
     process._load_queue.put.assert_called_once_with(
         result, timeout=LoadWorker.PUT_QUEUE_TIMEOUT
     )
+
+
+def test_loader_checks_for_new_load_between_animation_frames():
+    commands = queue.Queue()
+    load_queue = Mock()
+    process = MeshLoaderProcess(commands, load_queue, Mock(), Mock(), logging.INFO)
+    replacement = LoadMeshCommand("replacement.py", generation=2)
+    progress = LoadResult(
+        1,
+        1,
+        payload=None,
+        error=None,
+        phase=LoadPhase.PROGRESS,
+        revision=1,
+        exportable=False,
+        debug=False,
+        generation=1,
+    )
+
+    def configure_logging(*_):
+        process._load_events.put_latest(progress)
+        commands.put(replacement)
+        commands.put(ShutDownCommand())
+
+    def publish_frame(result, timeout):
+        if load_queue.put.call_count == 1:
+            process._load_events.put_latest(result)
+        else:
+            process._start_load.assert_called_once_with(replacement)
+
+    load_queue.put.side_effect = publish_frame
+    process._start_load = Mock()
+    process._shutdown = Mock()
+    with patch(
+        "scadview.mesh_loader_process.configure_worker_logging",
+        side_effect=configure_logging,
+    ):
+        process.run()
+
+    assert load_queue.put.call_count == 2
+    process._shutdown.assert_called_once_with()
 
 
 def test_loader_repeated_completion_drains_do_not_publish_duplicates():
