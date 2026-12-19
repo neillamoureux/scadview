@@ -183,6 +183,38 @@ def test_translucent_draw_restores_disabled_render_state(
     assert _center_rgb(framebuffer) == baseline
 
 
+@pytest.mark.parametrize("view_side", [1, -1], ids=["positive-z", "negative-z"])
+def test_translucent_shell_blends_both_faces(
+    offscreen_context, face_framebuffer, view_side
+):
+    context = offscreen_context
+    framebuffer = face_framebuffer
+    program, model, view = _face_program(context, view_side)
+    seed = _opaque_culling_draw(context, program)
+    mesh = box(extents=(0.8, 0.8, 0.4))
+    set_mesh_color(mesh, (1.0, 0.0, 0.0), alpha=0.5)
+    shell = mesh_to_payload(mesh)
+    culled_shell = create_vao_from_payload(context, program, shell)
+    translucent = create_mesh_renderee(context, program, [shell], model, view)
+
+    framebuffer.clear()
+    seed.render()
+    context.enable(moderngl.BLEND)
+    framebuffer.depth_mask = False
+    culled_shell.render()
+    one_sided = _center_rgb(framebuffer)
+
+    framebuffer.depth_mask = True
+    framebuffer.clear()
+    seed.render()
+    translucent.render()
+    two_sided = _center_rgb(framebuffer)
+    logger.info(
+        "Shell view Z=%+d, culled=%s, two-sided=%s", view_side, one_sided, two_sided
+    )
+    assert 0 < one_sided[0] < two_sided[0] < 255
+
+
 def _face_program(context, view_side):
     shader = ShaderProgram(
         context,
