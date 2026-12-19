@@ -61,9 +61,27 @@ with an overlay enabled. All nine offscreen tests passed after the fix.
 - **Depends on:** Group 1, to establish the transparent pass and depth behavior; independent of Group 2.
 - **Demonstration:** Render an open translucent triangle with front and reversed winding, plus a closed translucent shell. View each from both sides after an opaque draw that enables face culling. The documented transparent policy must produce consistent visibility from either winding and leave the next opaque draw's state and output unchanged.
 
-- [ ] 3.1 Add failing renderer regressions for front- and back-facing translucent triangles after an opaque draw changes culling; verify both winding cases expose inherited-state behavior.
-- [ ] 3.2 Set transparent face-culling policy explicitly and restore relevant GL state after the pass; verify winding and state-restoration regressions pass.
-- [ ] 3.3 Run the demonstration above and record both winding/view directions and the subsequent opaque-draw result.
+- [x] 3.1 Add failing renderer regressions for front- and back-facing translucent triangles after an opaque draw changes culling; verify both winding cases expose inherited-state behavior.
+- [x] 3.2 Set transparent face-culling policy explicitly and restore relevant GL state after the pass; verify winding and state-restoration regressions pass.
+- [x] 3.3 Run the demonstration above and record both winding/view directions and the subsequent opaque-draw result.
+
+The [offscreen demonstration](../../../tests/render/test_transparent_rendering.py)
+used the 64 × 64 framebuffer on an Apple M3 Max (OpenGL 4.1 Metal - 91.7)
+with Grid and Edges disabled. Each translucent draw followed a culling-enabled
+opaque draw. The subsequent opaque triangle was submitted with the restored
+state. Its center pixel matched the opaque-only baseline in every case.
+
+| View | Winding | Translucent RGB | Opaque-only RGB | Subsequent opaque RGB |
+| --- | --- | --- | --- | --- |
+| +Z | Counterclockwise | `(164, 0, 0)` | `(0, 255, 0)` | `(0, 255, 0)` |
+| +Z | Clockwise | `(22, 0, 0)` | `(0, 0, 0)` | `(0, 0, 0)` |
+| −Z | Counterclockwise | `(22, 0, 0)` | `(0, 0, 0)` | `(0, 0, 0)` |
+| −Z | Clockwise | `(164, 0, 0)` | `(0, 255, 0)` | `(0, 255, 0)` |
+
+Before the fix, both back-facing cases read `(0, 0, 0)`. The closed red
+shell read `(172, 0, 0)` from +Z and −Z with both faces contributing.
+With culling enabled, the front face alone read `(164, 0, 0)` from each
+direction. All eight offscreen tests passed.
 
 ## 4. Integrated Viewport Validation
 

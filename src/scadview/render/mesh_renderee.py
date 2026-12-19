@@ -329,21 +329,25 @@ class AlphaRenderee(Renderee):
         self._resort_verts = False
 
     def render(self) -> None:
+        """Blend both sides of translucent faces against the opaque depth buffer."""
         if self._resort_verts:
             self._sort_buffers()
-        self._ctx.blend_func = (moderngl.SRC_ALPHA, moderngl.ONE_MINUS_SRC_ALPHA)
-        self._ctx.enable(moderngl.DEPTH_TEST)
-        self._ctx.enable(moderngl.BLEND)
+        vao = self._vao
+        if vao is None:
+            raise RuntimeError("transparent mesh VAO was not created")
         framebuffer = self._ctx.fbo
         depth_mask = framebuffer.depth_mask
-        framebuffer.depth_mask = False
+        scope = self._ctx.scope(
+            framebuffer=framebuffer, enable_only=moderngl.DEPTH_TEST | moderngl.BLEND
+        )
         try:
-            vao = self._vao
-            if vao is None:
-                raise RuntimeError("transparent mesh VAO was not created")
-            vao.render()
+            # ModernGL's Scope.__exit__ stub misstates its argument types.
+            with scope:  # ty: ignore[invalid-context-manager]
+                framebuffer.depth_mask = False
+                vao.render()
         finally:
             framebuffer.depth_mask = depth_mask
+            scope.release()
 
 
 class AlphaMeshRenderee(MeshRenderee):
