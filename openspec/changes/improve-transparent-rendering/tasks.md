@@ -89,7 +89,7 @@ direction. All eight offscreen tests passed.
 - **Demonstration:** In the wx viewport, load a translucent shell around an opaque part and two intersecting colored translucent meshes. Orbit in perspective and orthographic views; toggle Grid, Edges, Axes, Gnomon, and Debug features. Confirm opaque occlusion, stable opacity, both-side visibility, and overlay layering; record any residual sorting artifacts at intersecting surfaces.
 
 - [x] 4.1 Run targeted renderer and mesh-payload tests; verify all affected automated tests pass.
-- [ ] 4.2 Run the demonstration above and record visual results and remaining limitations.
+- [x] 4.2 Run the demonstration above and record visual results and remaining limitations.
 
 Automated validation on macOS passed all 198 tests, including the offscreen
 OpenGL regressions, without skips.
@@ -97,3 +97,28 @@ OpenGL regressions, without skips.
 ```sh
 uv run pytest -o log_cli=false -ra tests/render tests/test_mesh_payload.py tests/test_native_mesh_payload.py tests/test_scene_assets.py
 ```
+
+The macOS wx viewport loaded a temporary Trimesh scene with an opaque yellow
+box inside a 25%-opacity cyan box shell, 50%-opacity red and blue open panels
+crossing at their centers, and a small unmarked magenta box. The shell and its
+enclosed part shared a center left of the axes origin. The panels shared a
+center right of the origin, with different rotations about Z. The four main
+meshes were marked as features.
+
+Captured the wx canvas at the standard XYZ view and at eight 45° orbit steps
+in each of perspective and orthographic projection. Grid, Edges, Axes (with
+numeric labels), and Gnomon were checked individually and together. Debug
+features was toggled on and back off through the frame's action handler.
+
+| Check | Observed in the wx viewport |
+| --- | --- |
+| Shell and opaque part | The yellow box stayed distinct inside the cyan shell. The front shell tinted the part and rear shell faces remained occluded where the part covered them. |
+| Grid and Edges | Grid and triangle edges changed surface shading. The panels and shell still showed the background or geometry behind them. The framebuffer regressions cover exact alpha preservation. |
+| Both sides and intersections | Both panels remained visible when viewed from opposite sides, with a thin silhouette near edge-on. The overlap showed both colors, with abrupt changes along triangle boundaries at some orbit angles. |
+| Axes, labels, and gnomon | Axes and numeric labels remained visible across translucent regions. The gnomon stayed visible in the lower-left corner and rotated with the camera. Labels were crowded at a few oblique angles. |
+| Debug features | In both projections, Debug hid the unmarked magenta box while the four marked meshes and overlays remained visible. After disabling Debug, the perspective viewport matched the 995 × 780 pre-toggle RGB capture pixel for pixel. |
+
+The intersection changes are a limitation of sorting whole triangles for alpha
+blending. This check inspected discrete canvas captures from one macOS viewport
+configuration. Live mouse interaction, animation smoothness, other platforms,
+and gnomon placement over model geometry remain unverified.
