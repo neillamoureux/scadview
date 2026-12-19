@@ -74,7 +74,7 @@ def test_translucent_planes_respect_opaque_depth(offscreen_context):
     np.testing.assert_array_equal(foreground_depth, opaque_depth)
 
 
-def _plane(left_z, right_z, color):
+def _plane(left_z, right_z, color, *, alpha=0.5):
     mesh = Trimesh(
         vertices=[
             [-1.0, -0.7, left_z],
@@ -85,14 +85,14 @@ def _plane(left_z, right_z, color):
         faces=[[0, 1, 2], [0, 2, 3]],
         process=False,
     )
-    set_mesh_color(mesh, color, alpha=0.5)
+    set_mesh_color(mesh, color, alpha=alpha)
     return mesh_to_payload(mesh)
 
 
-def _render_rgb(renderer, framebuffer, mesh):
+def _render_rgb(renderer, framebuffer, mesh, *, show_grid=False, show_edges=False):
     renderer.load_mesh(mesh)
     renderer.render(
-        show_grid=False, show_edges=False, show_gnomon=False, show_axes=False
+        show_grid=show_grid, show_edges=show_edges, show_gnomon=False, show_axes=False
     )
     return np.frombuffer(framebuffer.read(components=3), dtype=np.uint8).reshape(
         SIZE[1], SIZE[0], 3
@@ -109,6 +109,70 @@ def _pixel_at(camera, point):
     clip = np.array([*point, 1.0]) @ camera.view_matrix @ camera.projection_matrix
     x, y = ((clip[:2] / clip[3] + 1) * np.array(SIZE) / 2).astype(int)
     return y, x
+
+
+@pytest.mark.parametrize("alpha", [0.0, 0.5])
+@pytest.mark.parametrize(
+    ("show_grid", "show_edges"),
+    [(False, False), (True, False), (False, True), (True, True)],
+    ids=["lighting", "grid", "edges", "grid-and-edges"],
+)
+def test_shading_preserves_material_opacity(
+    offscreen_context, alpha, show_grid, show_edges
+):
+    color = (0.5, 0.1, 0.0)
+    opaque = _plane(0.0, 0.0, color, alpha=1.0)
+    translucent = _plane(0.0, 0.0, color, alpha=alpha)
+    renderer = Renderer(
+        offscreen_context, CameraOrthogonal(), SIZE, SceneAssets(opaque, opaque, opaque)
+    )
+    renderer.load_mesh(opaque)
+    renderer.frame(np.array([0, 0, -1]), np.array([0, 1, 0]))
+
+    framebuffer = offscreen_context.simple_framebuffer(SIZE)
+    framebuffer.use()
+    try:
+        _render_rgb(renderer, framebuffer, opaque)
+        covered = _read_depth(framebuffer) < 1.0
+        renderer.background_color = (0.0, 0.0, 0.0, 1.0)
+        black = _render_rgb(
+            renderer,
+            framebuffer,
+            translucent,
+            show_grid=show_grid,
+            show_edges=show_edges,
+        )
+        renderer.background_color = (1.0, 1.0, 1.0, 1.0)
+        white = _render_rgb(
+            renderer,
+            framebuffer,
+            translucent,
+            show_grid=show_grid,
+            show_edges=show_edges,
+        )
+    finally:
+        framebuffer.release()
+
+    x, y = SIZE[0] // 2, SIZE[1] // 2
+    assert covered[y, x]
+    logger.info(
+        "Alpha=%s Grid=%s Edges=%s pixel (%d, %d): black=%s white=%s",
+        alpha,
+        show_grid,
+        show_edges,
+        x,
+        y,
+        black[y, x],
+        white[y, x],
+    )
+    if alpha == 0.0:
+        np.testing.assert_array_equal(black, 0)
+        np.testing.assert_array_equal(white, 255)
+    else:
+        # Subtracting the composites cancels the shaded RGB. Half alpha is
+        # stored as 128/255, so the white background contributes 127 levels.
+        background_contribution = white[covered].astype(int) - black[covered]
+        np.testing.assert_allclose(background_contribution, 127, atol=1, rtol=0)
 
 
 @pytest.fixture
