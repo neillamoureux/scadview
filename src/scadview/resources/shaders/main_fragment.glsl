@@ -47,7 +47,7 @@ void main() {
             fragColor = color;
         } else {
             vec3 blended = mix(color.rgb, grid.rgb, 0.5);
-            fragColor = vec4(blended, 1.0);
+            fragColor = vec4(blended, color.a);
         }
     } else {
         fragColor = color;
@@ -56,10 +56,10 @@ void main() {
     if (show_edges) {
         float edge_nearness = min(min(edge_detect.x, edge_detect.y), edge_detect.z);
         edge_nearness = pow(edge_nearness, 0.1);
-        vec4 edge_color = vec4(edge_nearness, edge_nearness, edge_nearness, 1.0);
+        vec4 edge_color = vec4(edge_nearness, edge_nearness, edge_nearness, color.a);
         fragColor = mix(fragColor, edge_color, 0.5);
     }
-    float l = dot(light_dir, normal) + 0.8;
-    fragColor = fragColor * (0.25 + abs(l) * 0.75);
+    float l = dot(light_dir, normal);
+    fragColor = vec4(fragColor.rgb * (0.25 + max(l, 0.0) * 0.75), fragColor.a);
 }
 
