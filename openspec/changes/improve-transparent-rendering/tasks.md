@@ -91,8 +91,12 @@ direction. All eight offscreen tests passed.
 - [x] 4.1 Run targeted renderer and mesh-payload tests; verify all affected automated tests pass.
 - [x] 4.2 Run the demonstration above and record visual results and remaining limitations.
 
-Automated validation on macOS passed all 198 tests, including the offscreen
-OpenGL regressions, without skips.
+Automated validation on macOS passed all 201 tests, including the offscreen
+OpenGL regressions, without skips. The overlay regression loads actual Debug
+feature payloads and checks opaque occlusion, translucent contribution, Axes,
+labels, and Gnomon with Grid and Edges enabled. Two gnomon regressions verify
+that it appears over opaque and translucent geometry while preserving the
+scene depth buffer and viewport.
 
 ```sh
 uv run pytest -o log_cli=false -ra tests/render tests/test_mesh_payload.py tests/test_native_mesh_payload.py tests/test_scene_assets.py
@@ -118,7 +122,21 @@ features was toggled on and back off through the frame's action handler.
 | Axes, labels, and gnomon | Axes and numeric labels remained visible across translucent regions. The gnomon stayed visible in the lower-left corner and rotated with the camera. Labels were crowded at a few oblique angles. |
 | Debug features | In both projections, Debug hid the unmarked magenta box while the four marked meshes and overlays remained visible. After disabling Debug, the perspective viewport matched the 995 × 780 pre-toggle RGB capture pixel for pixel. |
 
+A follow-up wx capture placed a gray panel directly under the entire gnomon.
+The panel was rendered at full opacity and at 50% opacity with the same camera
+and placement. Counts below compare each panel's Gnomon-on and Gnomon-off
+captures against the gnomon drawn over the empty viewport.
+
+| Projection | Reference gnomon pixels | Visible over opaque before / after | Visible over translucent before / after |
+| --- | ---: | ---: | ---: |
+| Perspective | 352 | 0 / 352 | 352 / 352 |
+| Orthographic | 337 | 13 / 337 | 337 / 337 |
+
+After isolating the gnomon draw from scene depth testing, all three lines were
+visible over both materials in both projections. The toggle changed only
+pixels in the reference gnomon footprint.
+
 The intersection changes are a limitation of sorting whole triangles for alpha
 blending. This check inspected discrete canvas captures from one macOS viewport
-configuration. Live mouse interaction, animation smoothness, other platforms,
-and gnomon placement over model geometry remain unverified.
+configuration. Live mouse interaction, animation smoothness, and other
+platforms remain unverified.
