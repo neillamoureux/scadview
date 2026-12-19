@@ -32,9 +32,29 @@ mesh-payload, and scene asset validation run passed all 182 tests.
 - **Depends on:** Group 1, so opacity is evaluated with the corrected opaque/translucent pass.
 - **Demonstration:** Render identical zero-alpha and half-alpha meshes over a contrasting opaque background. Capture a baseline with Grid and Edges off, then toggle each mode separately and together. Zero-alpha pixels must remain identical to the background; half-alpha pixels must retain the same compositing opacity while their RGB shading may change.
 
-- [ ] 2.1 Add failing shader or framebuffer regressions for zero-alpha and partial-alpha meshes with lighting, Grid, and Edges enabled; verify the tests detect alpha changes caused by shading.
-- [ ] 2.2 Update fragment shading to apply lighting, Grid, and Edges to RGB while retaining material alpha; verify all opacity regressions pass.
-- [ ] 2.3 Run the demonstration above and record pixel comparisons with Grid and Edges independently and together.
+- [x] 2.1 Add failing shader or framebuffer regressions for zero-alpha and partial-alpha meshes with lighting, Grid, and Edges enabled; verify the tests detect alpha changes caused by shading.
+- [x] 2.2 Update fragment shading to apply lighting, Grid, and Edges to RGB while retaining material alpha; verify all opacity regressions pass.
+- [x] 2.3 Run the demonstration above and record pixel comparisons with Grid and Edges independently and together.
+
+The [offscreen regression](../../../tests/render/test_transparent_rendering.py)
+rendered identical planes over opaque black and white backgrounds in a 64 × 64
+framebuffer on an Apple M3 Max (OpenGL 4.1 Metal - 91.7). Lighting was active in
+all four modes. The zero-alpha plane matched both backgrounds pixel for pixel.
+
+Half-alpha RGB at (x=32, y=32), measured from the lower left:
+
+| Mode | Over black | Over white | White minus black |
+| --- | --- | --- | --- |
+| Grid and Edges off | `(82, 17, 0)` | `(209, 144, 127)` | `(127, 127, 127)` |
+| Grid only | `(96, 63, 0)` | `(223, 190, 127)` | `(127, 127, 127)` |
+| Edges only | `(88, 55, 46)` | `(215, 182, 173)` | `(127, 127, 127)` |
+| Grid and Edges | `(94, 78, 46)` | `(221, 205, 173)` | `(127, 127, 127)` |
+
+Subtracting the two composites isolates the background contribution, which
+stayed within one 8-bit level of 127 at every covered pixel in all four modes,
+as expected for material alpha of 128/255. Before the shader fix, the same
+regression failed in all four half-alpha cases and all three zero-alpha cases
+with an overlay enabled. All nine offscreen tests passed after the fix.
 
 ## 3. Make Transparent Face Rendering Independent of Opaque State
 
