@@ -1,5 +1,5 @@
-from pathlib import Path
 import re
+from pathlib import Path
 
 
 SHADER_PATH = (
@@ -34,5 +34,11 @@ def test_lighting_shader_preserves_material_alpha():
     shader_source = SHADER_PATH.read_text()
 
     assert "fragColor = vec4(blended, color.a);" in shader_source
-    assert "vec4 edge_color = vec4(edge_nearness, edge_nearness, edge_nearness, color.a);" in shader_source
-    assert "vec4(fragColor.rgb * (0.25 + max(l, 0.0) * 0.75), fragColor.a)" in shader_source
+    assert (
+        "vec4 edge_color = vec4(edge_nearness, edge_nearness, edge_nearness, color.a);"
+        in shader_source
+    )
+    assert (
+        "vec4(fragColor.rgb * (0.25 + max(l, 0.0) * 0.75), fragColor.a)"
+        in shader_source
+    )
