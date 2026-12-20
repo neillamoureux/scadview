@@ -1,3 +1,5 @@
+from math import hypot
+
 import moderngl
 import numpy as np
 from moderngl import Uniform
@@ -68,9 +70,10 @@ def ground_footprint(
     lower, upper = bounds
     extent = upper - lower
     scale = extent.max()
-    center = lower + extent * np.float32(0.5)
-    drop_scale = extent[2] if extent[2] > 0 else scale
-    center[2] = lower[2] - drop_scale * np.float32(0.1)
+    half_extent = extent * np.float32(0.5)
+    center = lower + half_extent
+    sphere_radius = hypot(*half_extent)
+    center[2] = float(lower[2]) + (float(half_extent[2]) - sphere_radius)
     radii = extent[:2] * np.float32(0.6) + scale * np.float32(0.15)
     return center, radii
 
