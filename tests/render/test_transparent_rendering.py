@@ -282,14 +282,16 @@ def _center_rgb(framebuffer):
         ((1, -1, -1), 0.69),
         ((1, 0, 0), 0.698),
         ((1, 1, 0), 0.857),
-        ((-1, 0, 0), 0.996),
+        ((0, 0, 1), 0.996),
+        ((-1, 1, 0.35), 0.971),
         ((-1, 1, 1), 1.00),
     ],
     ids=[
         "away-from-light",
         "oblique-away",
         "perpendicular",
-        "oblique-toward",
+        "lit-face-on",
+        "lit-bevel",
         "towards-light",
     ],
 )
