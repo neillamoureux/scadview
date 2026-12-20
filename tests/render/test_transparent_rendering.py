@@ -78,7 +78,8 @@ def test_translucent_planes_respect_opaque_depth(offscreen_context, framebuffer)
     np.testing.assert_array_equal(foreground_depth, opaque_depth)
 
 
-def _plane(left_z, right_z, color, *, alpha=0.5):
+def _plane(left_z, right_z, color, *, alpha=0.5, face_down=False):
+    faces = [[0, 2, 1], [0, 3, 2]] if face_down else [[0, 1, 2], [0, 2, 3]]
     mesh = Trimesh(
         vertices=[
             [-1.0, -0.7, left_z],
@@ -86,7 +87,7 @@ def _plane(left_z, right_z, color, *, alpha=0.5):
             [1.0, 0.7, right_z],
             [-1.0, 0.7, left_z],
         ],
-        faces=[[0, 1, 2], [0, 2, 3]],
+        faces=faces,
         process=False,
     )
     set_mesh_color(mesh, color, alpha=alpha)
@@ -296,13 +297,14 @@ def test_shading_preserves_material_opacity(
     offscreen_context, alpha, show_grid, show_edges
 ):
     color = (0.5, 0.1, 0.0)
-    opaque = _plane(0.0, 0.0, color, alpha=1.0)
-    translucent = _plane(0.0, 0.0, color, alpha=alpha)
+    opaque = _plane(0.0, 0.0, color, alpha=1.0, face_down=True)
+    translucent = _plane(0.0, 0.0, color, alpha=alpha, face_down=True)
     renderer = Renderer(
         offscreen_context, CameraOrthogonal(), SIZE, SceneAssets(opaque, opaque, opaque)
     )
     renderer.load_mesh(opaque)
-    renderer.frame(np.array([0, 0, -1]), np.array([0, 1, 0]))
+    # View from below so the ground shadow does not alter the background.
+    renderer.frame(np.array([0, 0, 1]), np.array([0, 1, 0]))
 
     framebuffer = offscreen_context.simple_framebuffer(SIZE)
     framebuffer.use()
