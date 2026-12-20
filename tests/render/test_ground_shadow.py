@@ -1,10 +1,12 @@
 from collections import defaultdict
 from unittest.mock import MagicMock, patch
 
+import moderngl
 import numpy as np
 import pytest
 from trimesh.creation import box
 
+from scadview.api.colors import set_mesh_color
 from scadview.mesh_payload import mesh_to_payload
 from scadview.render.camera import CameraPerspective
 from scadview.render.renderer import Renderer
@@ -17,6 +19,7 @@ def shadow_scene():
 
     def program(**sources):
         uniforms = defaultdict(MagicMock)
+        uniforms["show_grid"].gl_type = 0x8B56
         if "shadow_opacity" in sources["fragment_shader"]:
             uniforms["shadow_opacity"] = MagicMock()
         return uniforms
@@ -104,3 +107,45 @@ def test_camera_moves_keep_the_same_footprint_and_hide_it_from_below(shadow_scen
     renderer.render(False, False, False, False)
 
     assert shadow.render.call_count == 2
+
+
+@pytest.mark.parametrize("show_grid", [False, True])
+@pytest.mark.parametrize("show_axes", [False, True])
+def test_shadow_blends_before_mesh_and_axes_without_writing_depth(
+    shadow_scene, show_grid, show_axes
+):
+    renderer, _, context = shadow_scene
+    translucent = box()
+    set_mesh_color(translucent, (1.0, 0.0, 0.0), alpha=0.5)
+    renderer.load_mesh([mesh_to_payload(box()), mesh_to_payload(translucent)])
+    context.fbo.depth_mask = True
+    draws = []
+
+    def vertex_array(program, *_args, **_kwargs):
+        index = len(draws)
+        vao = MagicMock()
+
+        def render(*_args, **_kwargs):
+            draws.append((index, context.fbo.depth_mask, program["show_grid"].value))
+
+        vao.render.side_effect = render
+        return vao
+
+    context.vertex_array.side_effect = vertex_array
+    renderer.render(show_grid, False, False, show_axes)
+
+    assert [(index, depth) for index, depth, _ in draws[:3]] == [
+        (0, False),  # shadow
+        (1, True),  # opaque mesh
+        (2, False),  # translucent mesh
+    ]
+    assert [grid for _, _, grid in draws[1:3]] == [show_grid, show_grid]
+    if show_axes:
+        assert draws[3] == (3, True, True)
+    else:
+        assert len(draws) == 3
+    assert context.fbo.depth_mask is True
+    assert context.blend_func == (moderngl.SRC_ALPHA, moderngl.ONE_MINUS_SRC_ALPHA)
+    assert context.scope.call_args_list[0].kwargs["enable_only"] == (
+        moderngl.DEPTH_TEST | moderngl.BLEND
+    )
