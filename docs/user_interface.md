@@ -75,6 +75,9 @@ parameter controls remain available while the error is shown.
   the right-side panel or the `View` menu. The grid is a size reference with
   minor lines at 0.1 and larger lines at 1 and 10.
 
+A soft shadow beneath the model gives a cue for its position and size. It stays
+with the model as you move the camera and fades as you approach a view from below.
+
 ### Grid
 
   ![Grid Example](images/grid.png)
