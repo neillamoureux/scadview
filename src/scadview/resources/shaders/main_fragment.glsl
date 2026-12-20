@@ -48,7 +48,8 @@ void main() {
         shaded_rgb = mix(shaded_rgb, vec3(edge_nearness), 0.5);
     }
     float diffuse = smoothstep(-1.0, 1.0, dot(light_dir, normal));
-    float brightness = mix(0.66, 1.0, diffuse);
+    float steeper_diffuse = smoothstep(0.0, 1.0, diffuse);
+    float brightness = mix(0.66, 1.0, mix(diffuse, steeper_diffuse, 0.5));
     fragColor = vec4(shaded_rgb * brightness, color.a);
 }
 

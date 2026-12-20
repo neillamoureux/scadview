@@ -280,10 +280,18 @@ def _center_rgb(framebuffer):
     ("normal", "expected_brightness"),
     [
         ((1, -1, -1), 0.66),
+        ((1, 0, 0), 0.686),
         ((1, 1, 0), 0.83),
+        ((-1, 0, 0), 0.974),
         ((-1, 1, 1), 1.00),
     ],
-    ids=["away-from-light", "perpendicular", "towards-light"],
+    ids=[
+        "away-from-light",
+        "oblique-away",
+        "perpendicular",
+        "oblique-toward",
+        "towards-light",
+    ],
 )
 def test_mesh_lighting_preserves_color_with_gentle_contrast(
     offscreen_context, framebuffer, normal, expected_brightness
