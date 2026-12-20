@@ -69,7 +69,8 @@ def ground_footprint(
     extent = upper - lower
     scale = extent.max()
     center = lower + extent * np.float32(0.5)
-    center[2] = lower[2] - scale * np.float32(0.002)
+    drop_scale = extent[2] if extent[2] > 0 else scale
+    center[2] = lower[2] - drop_scale * np.float32(0.1)
     radii = extent[:2] * np.float32(0.6) + scale * np.float32(0.15)
     return center, radii
 
@@ -79,4 +80,4 @@ def shadow_opacity(direction: NDArray[np.float32]) -> float:
     if length == 0:
         return 0.0
     elevation = -float(direction[2]) / length
-    return 0.4 * min(max(elevation / 0.2, 0.0), 1.0)
+    return 1.0 * min(max(elevation / 0.2, 0.0), 1.0)
