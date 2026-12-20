@@ -12,7 +12,7 @@
 - **Demonstration:** Orbit, pan, and zoom around representative models with the ground shadow enabled, then view from below. The footprint should remain attached to the model, scale consistently with it, and fade or disappear from below without obscuring the model.
 
 - [x] 2.1 Add renderer and drawable test stubs for ground-shadow placement, camera visibility, and render ordering; verify the tests fail before implementation.
-- [ ] 2.2 Implement a soft, bounds-sized ground footprint with model-relative placement; verify it tracks camera orbit, pan, and zoom and fades or disappears from below.
+- [x] 2.2 Implement a soft, bounds-sized ground footprint with model-relative placement; verify it tracks camera orbit, pan, and zoom and fades or disappears from below.
 - [ ] 2.3 Verify shadow blending and ordering with opaque and translucent meshes, grid, and axes using targeted renderer checks or manual viewport captures.
 
 ## 3. Visual Review

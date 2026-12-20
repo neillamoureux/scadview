@@ -24,16 +24,16 @@ def shadow_scene():
     context.program.side_effect = program
     payload = mesh_to_payload(box())
     camera = CameraPerspective()
-    with patch("scadview.render.shader_program.isinstance", return_value=True):
+    with (
+        patch("scadview.render.shader_program.isinstance", return_value=True),
+        patch("scadview.render.ground_shadow.isinstance", return_value=True),
+    ):
         renderer = Renderer(
             context, camera, (320, 200), SceneAssets(payload, payload, payload)
         )
         yield renderer, camera, context
 
 
-@pytest.mark.xfail(
-    strict=True, raises=ModuleNotFoundError, reason="Ground shadow pending task 2.2"
-)
 def test_ground_footprint_follows_offset_model_bounds():
     from scadview.render.ground_shadow import ground_footprint
 
@@ -49,9 +49,6 @@ def test_ground_footprint_follows_offset_model_bounds():
     np.testing.assert_allclose(translated_radii, radii)
 
 
-@pytest.mark.xfail(
-    strict=True, raises=ModuleNotFoundError, reason="Ground shadow pending task 2.2"
-)
 def test_shadow_opacity_fades_near_horizon_and_vanishes_from_below():
     from scadview.render.ground_shadow import shadow_opacity
 
@@ -62,9 +59,6 @@ def test_shadow_opacity_fades_near_horizon_and_vanishes_from_below():
     assert shadow_opacity(np.array([1, 0, 0.02], dtype="f4")) == 0
 
 
-@pytest.mark.xfail(
-    strict=True, raises=AssertionError, reason="Ground shadow pending task 2.2"
-)
 def test_renderer_draws_ground_shadow_before_mesh(shadow_scene):
     renderer, _, context = shadow_scene
     shadow, mesh = MagicMock(), MagicMock()
@@ -79,3 +73,34 @@ def test_renderer_draws_ground_shadow_before_mesh(shadow_scene):
     ]
     assert "shadow_opacity" in shadow_program
     assert "shadow_opacity" not in mesh_program
+
+
+def test_camera_moves_keep_the_same_footprint_and_hide_it_from_below(shadow_scene):
+    renderer, camera, context = shadow_scene
+    shadow = MagicMock()
+    context.vertex_array.side_effect = [shadow, MagicMock()]
+    renderer.render(False, False, False, False)
+    program = context.vertex_array.call_args_list[0].args[0]
+    initial_center = program["shadow_center"].write.call_args
+    initial_radii = program["shadow_radii"].write.call_args
+    initial_view = program["m_camera"].write.call_args.args[0].copy()
+    shadow.render.assert_called_once()
+
+    renderer.orbit(0.2, 0.08)
+    renderer.move_right(0.1)
+    renderer.move(0.1)
+    renderer.render(False, False, False, False)
+
+    assert shadow.render.call_count == 2
+    assert program["shadow_center"].write.call_args == initial_center
+    assert program["shadow_radii"].write.call_args == initial_radii
+    assert not np.allclose(program["m_camera"].write.call_args.args[0], initial_view)
+
+    camera.frame(
+        np.array([[-1, -1, -1], [1, 1, 1]], dtype="f4"),
+        np.array([0, 0, 1]),
+        np.array([0, 1, 0]),
+    )
+    renderer.render(False, False, False, False)
+
+    assert shadow.render.call_count == 2

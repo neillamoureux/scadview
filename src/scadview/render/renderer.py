@@ -12,6 +12,7 @@ from scadview.load_status import LoadStatus
 from scadview.mesh_payload import MeshPayload
 from scadview.observable import Observable
 from scadview.render.camera import Camera, copy_camera_state
+from scadview.render.ground_shadow import GroundShadow
 from scadview.render.label_atlas import LabelAtlas
 from scadview.render.label_renderee import LabelSetRenderee
 from scadview.render.mesh_renderee import (
@@ -78,6 +79,9 @@ class Renderer:
     def _create_shaders(self):
         self.on_program_value_change = Observable()
         self._main_prog = self._create_main_shader_program(self.on_program_value_change)
+        self._shadow_prog = self._create_shadow_shader_program(
+            self.on_program_value_change
+        )
         self._num_prog = self._create_num_shader_program(self.on_program_value_change)
         self._axis_prog = self._create_axis_shader_program(self.on_program_value_change)
         self._gnomon_prog = self._create_gnomon_shader_program(
@@ -85,6 +89,7 @@ class Renderer:
         )
 
     def _create_renderees(self):
+        self._ground_shadow = GroundShadow(self._ctx, self._shadow_prog.program)
         self._base_axes = self._scene_assets.base_axes
         self._axes_renderee = self._create_axes_renderee()
         self._label_atlas = LabelAtlas(self._ctx)
@@ -218,6 +223,16 @@ class Renderer:
         prog.subscribe_to_updates(observable)
         return prog
 
+    def _create_shadow_shader_program(self, observable: Observable) -> ShaderProgram:
+        program_vars = {
+            ShaderVar.MODEL_MATRIX: "m_model",
+            ShaderVar.VIEW_MATRIX: "m_camera",
+            ShaderVar.PROJECTION_MATRIX: "m_proj",
+        }
+        return self._create_shader_program(
+            "shadow_vertex.glsl", "shadow_fragment.glsl", program_vars, observable
+        )
+
     def _create_num_shader_program(self, observable: Observable) -> ShaderProgram:
         program_vars = {
             ShaderVar.MODEL_MATRIX: "m_model",
@@ -252,6 +267,7 @@ class Renderer:
 
     def indicate_load_status(self, status: LoadStatus):
         if status == LoadStatus.START:
+            self._ground_shadow.clear()
             self.background_color = self.LOADING_BACKGROUND_COLOR
             self._main_renderee = create_mesh_renderee(
                 self._ctx,
@@ -294,6 +310,7 @@ class Renderer:
             self.scale = mesh.scale
         self._main_renderee.subscribe_to_updates(self.on_program_value_change)
         self._framing_points = self._main_renderee.points
+        self._ground_shadow.set_points(self._framing_points)
         logger.debug("load_mesh_finished")
 
     def frame(
@@ -325,6 +342,7 @@ class Renderer:
         self, show_grid: bool, show_edges: bool, show_gnomon: bool, show_axes: bool
     ):  # override
         self._main_prog.update_all_program_vars()
+        self._shadow_prog.update_all_program_vars()
         self._axis_prog.update_all_program_vars()
         self._num_prog.update_all_program_vars()
         self._gnomon_prog.update_all_program_vars()
@@ -336,6 +354,7 @@ class Renderer:
 
         self.show_grid = show_grid
         self.show_edges = show_edges
+        self._ground_shadow.render(self._camera.direction)
         self._main_renderee.render()
 
         if show_axes:
