@@ -45,9 +45,11 @@ and the 70% peak shadow opacity are intentional.
 
 The [final model captures](visual-review/final-models.webp) show softer shading
 with readable engravings and bore detail, recognizable colors, and the grid and
-axes visible over the grounded scenes. The lighting curve scales RGB from 58%
-to 100% and passes through the authored alpha. GPU pixel tests confirmed the RGB
-ratios and alpha, including the translucent rendering path.
+axes visible over the grounded scenes. Visual feedback prompted a modest lift
+for dim faces. The darkest faces now receive 66% of authored RGB, up from 58%,
+and faces with normals perpendicular to the light receive 83%, up from 79%.
+Fully lit faces receive 100%. GPU pixel tests confirmed the RGB ratios and alpha,
+including the translucent rendering path.
 
 The [final camera captures](visual-review/final-camera.webp) show the footprint
 staying at the bottom of the enclosing sphere throughout orbit, pan, and zoom.

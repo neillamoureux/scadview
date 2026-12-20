@@ -277,16 +277,16 @@ def _center_rgb(framebuffer):
 
 
 @pytest.mark.parametrize(
-    ("normal", "brightness_range"),
+    ("normal", "expected_brightness"),
     [
-        ((1, -1, -1), (0.55, 0.80)),
-        ((1, 1, 0), (0.72, 0.94)),
-        ((-1, 1, 1), (0.93, 1.00)),
+        ((1, -1, -1), 0.66),
+        ((1, 1, 0), 0.83),
+        ((-1, 1, 1), 1.00),
     ],
     ids=["away-from-light", "perpendicular", "towards-light"],
 )
 def test_mesh_lighting_preserves_color_with_gentle_contrast(
-    offscreen_context, framebuffer, normal, brightness_range
+    offscreen_context, framebuffer, normal, expected_brightness
 ):
     program, _, _ = _face_program(offscreen_context, view_side=1)
     triangle = _face_triangle(False, (1.0, 0.5, 0.25), alpha=0.5)
@@ -304,7 +304,7 @@ def test_mesh_lighting_preserves_color_with_gentle_contrast(
 
     assert alpha == 128
     brightness = red / 255
-    assert brightness_range[0] <= brightness <= brightness_range[1]
+    assert brightness == pytest.approx(expected_brightness, abs=1 / 255)
     np.testing.assert_allclose([green, blue], np.array([128, 64]) * brightness, atol=1)
 
 
