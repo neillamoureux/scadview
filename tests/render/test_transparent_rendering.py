@@ -276,6 +276,38 @@ def _center_rgb(framebuffer):
     return tuple(framebuffer.read(viewport=center, components=3))
 
 
+@pytest.mark.parametrize(
+    ("normal", "brightness_range"),
+    [
+        ((1, -1, -1), (0.55, 0.80)),
+        ((1, 1, 0), (0.72, 0.94)),
+        ((-1, 1, 1), (0.93, 1.00)),
+    ],
+    ids=["away-from-light", "perpendicular", "towards-light"],
+)
+def test_mesh_lighting_preserves_color_with_gentle_contrast(
+    offscreen_context, framebuffer, normal, brightness_range
+):
+    program, _, _ = _face_program(offscreen_context, view_side=1)
+    triangle = _face_triangle(False, (1.0, 0.5, 0.25), alpha=0.5)
+    triangle = replace(triangle, face_normals=np.array([normal], dtype="f4"))
+    vao = create_vao_from_payload(offscreen_context, program, triangle)
+    offscreen_context.enable_only(0)
+    framebuffer.clear()
+    try:
+        vao.render()
+        center = (SIZE[0] // 2, SIZE[1] // 2, 1, 1)
+        red, green, blue, alpha = framebuffer.read(viewport=center, components=4)
+    finally:
+        vao.release()
+        program.release()
+
+    assert alpha == 128
+    brightness = red / 255
+    assert brightness_range[0] <= brightness <= brightness_range[1]
+    np.testing.assert_allclose([green, blue], np.array([128, 64]) * brightness, atol=1)
+
+
 @pytest.fixture
 def framebuffer(offscreen_context, request):
     framebuffer = offscreen_context.simple_framebuffer(getattr(request, "param", SIZE))

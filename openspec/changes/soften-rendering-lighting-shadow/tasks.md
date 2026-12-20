@@ -3,7 +3,7 @@
 - **Depends on:** None.
 - **Demonstration:** Render the engraved XYZ cube and a representative translucent mesh with the existing and tuned lighting equations. Compare face-to-face brightness, authored RGB, alpha, CAD edges, and engraved details; the tuned result should reduce harsh contrast without changing authored color or opacity.
 
-- [ ] 1.1 Add or adjust executable shader test seams for the lighting equation and verify the tests fail against the current harsh response. Deferred until GPU-backed rendering coverage is available.
+- [x] 1.1 Add or adjust executable shader test seams for the lighting equation and verify the tests fail against the current harsh response.
 - [x] 1.2 Tune diffuse and ambient shading while preserving authored RGB identity and alpha; verify shader tests pass and rendered opaque and translucent examples remain readable.
 
 ## 2. Ground Shadow
