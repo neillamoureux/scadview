@@ -43,7 +43,7 @@ def test_ground_footprint_follows_offset_model_bounds():
     bounds = np.array([[2, -8, -4], [8, -4, -2]], dtype="f4")
     center, radii = ground_footprint(bounds)
     np.testing.assert_allclose(center[:2], [5, -6])
-    assert center[2] == pytest.approx(-3 - np.sqrt(14))
+    assert center[2] == pytest.approx(-4.03)
     assert np.all(radii > [3, 2])
 
     shift = np.array([5, 2, -7], dtype="f4")
@@ -55,13 +55,13 @@ def test_ground_footprint_follows_offset_model_bounds():
 @pytest.mark.parametrize(
     ("extent", "ground_z"),
     [
-        ((24, 3, 2), 1 - np.sqrt(589) / 2),
-        ((3, 2, 24), 12 - np.sqrt(589) / 2),
-        ((6, 8, 0), -5),
+        ((24, 3, 2), -0.12),
+        ((3, 2, 24), -0.12),
+        ((6, 8, 0), -0.04),
     ],
     ids=["long", "tall", "flat"],
 )
-def test_shadow_plane_is_at_bottom_of_enclosing_sphere(extent, ground_z):
+def test_shadow_plane_stays_just_below_model_base(extent, ground_z):
     from scadview.render.ground_shadow import ground_footprint
 
     bounds = np.array([(0, 0, 0), extent], dtype="f4")
@@ -70,12 +70,21 @@ def test_shadow_plane_is_at_bottom_of_enclosing_sphere(extent, ground_z):
     assert center[2] == pytest.approx(ground_z)
 
 
+def test_shadow_footprint_stays_narrow_along_short_model_axis():
+    from scadview.render.ground_shadow import ground_footprint
+
+    _, radii = ground_footprint(np.array([(0, 0, 0), (24, 3, 2)], dtype="f4"))
+
+    assert radii[0] > 12
+    assert 1.5 < radii[1] < 3
+
+
 def test_shadow_opacity_fades_near_horizon_and_vanishes_from_below():
     from scadview.render.ground_shadow import shadow_opacity
 
     above = shadow_opacity(np.array([0, 0, -1], dtype="f4"))
     near_horizon = shadow_opacity(np.array([1, 0, -0.02], dtype="f4"))
-    assert above == pytest.approx(0.7)
+    assert above == pytest.approx(0.30)
     assert 0 < near_horizon < above
     assert shadow_opacity(np.array([1, 0, 0], dtype="f4")) == 0
     assert shadow_opacity(np.array([1, 0, 0.02], dtype="f4")) == 0

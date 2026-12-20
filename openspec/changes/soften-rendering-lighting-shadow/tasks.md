@@ -21,7 +21,7 @@
 - **Demonstration:** Capture the engraved XYZ cube and representative opaque, translucent, and assembly models with lighting and shadow toggled in combination with grid and axes. Review the captures for surface detail, color and opacity, grounding, overlay readability, and the absence of detached or distracting shadow artifacts.
 
 - [x] 3.1 Capture representative models including the engraved XYZ cube with lighting and shadow combinations; review surface detail, color, transparency, grid, and axes readability.
-- [ ] 3.2 Adjust the lighting curve, shadow footprint, and opacity from visual review; verify the final captures satisfy the viewport-rendering scenarios.
+- [x] 3.2 Adjust the lighting curve, shadow footprint, and opacity from visual review; verify the final captures satisfy the viewport-rendering scenarios.
 
 ### Visual review record
 
@@ -44,3 +44,17 @@ the shadows appeared detached, especially under the broad assembly. Compared
 with the shadow-disabled captures, the largest background change was 137 of 255
 levels across these poses. The shadow pass used a plane below the enclosing sphere
 and reached 70% opacity, explaining the gap and strong darkening.
+
+The [final model captures](visual-review/final-models.webp) show softer shading
+with readable engravings and bore detail, recognizable colors, and the grid and
+axes visible over the grounded scenes. The lighting curve scales RGB from 58%
+to 100% and passes through the authored alpha. GPU pixel tests confirmed the RGB
+ratios and alpha, including the translucent rendering path.
+
+The [final camera captures](visual-review/final-camera.webp) show the footprint
+near the model's base throughout orbit, pan, and zoom. With the footprint at
+the lower bounds and opacity capped at 30%, the largest background change for
+these camera poses dropped from 137 to 59 of 255 levels. Near the horizon it was
+at most four levels, and views from below matched the shadow-disabled images.
+Native-window interaction and overlay legibility at other display scales remain
+manual review items.

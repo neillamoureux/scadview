@@ -1,5 +1,3 @@
-from math import hypot
-
 import moderngl
 import numpy as np
 from moderngl import Uniform
@@ -70,11 +68,9 @@ def ground_footprint(
     lower, upper = bounds
     extent = upper - lower
     scale = extent.max()
-    half_extent = extent * np.float32(0.5)
-    center = lower + half_extent
-    sphere_radius = hypot(*half_extent)
-    center[2] = float(lower[2]) + (float(half_extent[2]) - sphere_radius)
-    radii = extent[:2] * np.float32(0.6) + scale * np.float32(0.15)
+    center = lower + extent * np.float32(0.5)
+    center[2] = lower[2] - scale * np.float32(0.005)
+    radii = np.maximum(extent[:2] * np.float32(0.80), scale * np.float32(0.09))
     return center, radii
 
 
@@ -83,4 +79,4 @@ def shadow_opacity(direction: NDArray[np.float32]) -> float:
     if length == 0:
         return 0.0
     elevation = -float(direction[2]) / length
-    return 0.7 * min(max(elevation / 0.2, 0.0), 1.0)
+    return 0.30 * min(max(elevation / 0.2, 0.0), 1.0)

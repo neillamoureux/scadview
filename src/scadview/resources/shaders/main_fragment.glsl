@@ -47,7 +47,8 @@ void main() {
         edge_nearness = pow(edge_nearness, 0.1);
         shaded_rgb = mix(shaded_rgb, vec3(edge_nearness), 0.5);
     }
-    float l = dot(light_dir, normal) + 0.8;
-    fragColor = vec4(shaded_rgb * (0.25 + abs(l) * 0.75), color.a);
+    float diffuse = smoothstep(-1.0, 1.0, dot(light_dir, normal));
+    float brightness = mix(0.58, 1.0, diffuse);
+    fragColor = vec4(shaded_rgb * brightness, color.a);
 }
 
