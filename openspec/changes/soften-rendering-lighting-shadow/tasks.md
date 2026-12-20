@@ -20,5 +20,27 @@
 - **Depends on:** Groups 1 and 2, because the review covers the combined lighting and shadow behavior.
 - **Demonstration:** Capture the engraved XYZ cube and representative opaque, translucent, and assembly models with lighting and shadow toggled in combination with grid and axes. Review the captures for surface detail, color and opacity, grounding, overlay readability, and the absence of detached or distracting shadow artifacts.
 
-- [ ] 3.1 Capture representative models including the engraved XYZ cube with lighting and shadow combinations; review surface detail, color, transparency, grid, and axes readability.
+- [x] 3.1 Capture representative models including the engraved XYZ cube with lighting and shadow combinations; review surface detail, color, transparency, grid, and axes readability.
 - [ ] 3.2 Adjust the lighting curve, shadow footprint, and opacity from visual review; verify the final captures satisfy the viewport-rendering scenarios.
+
+### Visual review record
+
+The [baseline model captures](visual-review/baseline-models.webp) show the engraved
+XYZ cube, a saturated orange bored plate, a translucent blue shell, and an
+assembly with opaque supports and a translucent cover. The offscreen review used
+the production renderer on Apple M3 Max OpenGL 4.1. It covered all 16 combinations
+of lighting, shadow, grid, and axes per model. Lighting and shadow were toggled
+in the capture harness.
+
+The baseline lighting revealed the engravings and bore, but the darkest faces
+lost detail and the orange highlights shifted toward yellow as red clipped.
+The shell and cover blended with the scene. The surface grid and axes remained
+visible, though the dark shadow reduced contrast around axis markings.
+
+The [baseline camera captures](visual-review/baseline-camera.webp) show the cube
+and assembly in perspective and orthographic views. The footprints followed the
+models through orbit, pan, and zoom and disappeared from below. At low angles,
+the shadows appeared detached, especially under the broad assembly. Compared
+with the shadow-disabled captures, the largest background change was 137 of 255
+levels across these poses. The shadow pass used a plane below the enclosing sphere
+and reached 70% opacity, explaining the gap and strong darkening.
