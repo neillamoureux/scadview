@@ -6,6 +6,6 @@ in vec2 footprint;
 out vec4 fragment_color;
 
 void main() {
-    float alpha = shadow_opacity * (1.0 - smoothstep(0.2, 1.0, length(footprint)));
+    float alpha = shadow_opacity * (1.0 - smoothstep(0.25, 1.0, length(footprint)));
     fragment_color = vec4(0.0, 0.0, 0.0, alpha);
 }
