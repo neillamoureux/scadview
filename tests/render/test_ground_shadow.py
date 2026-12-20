@@ -1,5 +1,5 @@
 from collections import defaultdict
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock, call, patch
 
 import moderngl
 import numpy as np
@@ -64,13 +64,12 @@ def test_shadow_opacity_fades_near_horizon_and_vanishes_from_below():
 
 def test_renderer_draws_ground_shadow_before_mesh(shadow_scene):
     renderer, _, context = shadow_scene
-    shadow, mesh = MagicMock(), MagicMock()
-    context.vertex_array.side_effect = [shadow, mesh]
+    draws = MagicMock()
+    context.vertex_array.side_effect = [draws.shadow, draws.mesh]
 
     renderer.render(show_grid=True, show_edges=True, show_gnomon=False, show_axes=False)
 
-    shadow.render.assert_called_once()
-    mesh.render.assert_called_once()
+    assert draws.mock_calls == [call.shadow.render(vertices=4), call.mesh.render()]
     shadow_program, mesh_program = [
         call.args[0] for call in context.vertex_array.call_args_list
     ]

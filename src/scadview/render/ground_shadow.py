@@ -21,22 +21,22 @@ class GroundShadow:
         self._footprint = None
 
     def render(self, direction: NDArray[np.float32]) -> None:
-        if self._footprint is None:
+        footprint = self._footprint
+        if footprint is None:
             return
         opacity = shadow_opacity(direction)
         if opacity == 0:
             return
-        self._set_uniforms(opacity)
+        self._set_uniforms(*footprint, opacity)
         if self._vao is None:
             self._vao = self._ctx.vertex_array(
                 self._program, [], mode=moderngl.TRIANGLE_STRIP
             )
         self._draw(self._vao)
 
-    def _set_uniforms(self, opacity: float) -> None:
-        if self._footprint is None:
-            return
-        center, radii = self._footprint
+    def _set_uniforms(
+        self, center: NDArray[np.float32], radii: NDArray[np.float32], opacity: float
+    ) -> None:
         self._uniform("shadow_center").write(center.tobytes())
         self._uniform("shadow_radii").write(radii.tobytes())
         self._uniform("shadow_opacity").value = opacity
