@@ -57,7 +57,8 @@ def test_shadow_opacity_fades_near_horizon_and_vanishes_from_below():
 
     above = shadow_opacity(np.array([0, 0, -1], dtype="f4"))
     near_horizon = shadow_opacity(np.array([1, 0, -0.02], dtype="f4"))
-    assert 0 < near_horizon < above < 1
+    assert above == pytest.approx(0.4)
+    assert 0 < near_horizon < above
     assert shadow_opacity(np.array([1, 0, 0], dtype="f4")) == 0
     assert shadow_opacity(np.array([1, 0, 0.02], dtype="f4")) == 0
 

@@ -79,4 +79,4 @@ def shadow_opacity(direction: NDArray[np.float32]) -> float:
     if length == 0:
         return 0.0
     elevation = -float(direction[2]) / length
-    return 0.22 * min(max(elevation / 0.2, 0.0), 1.0)
+    return 0.4 * min(max(elevation / 0.2, 0.0), 1.0)
