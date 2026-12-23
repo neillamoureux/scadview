@@ -43,19 +43,25 @@ models through orbit, pan, and zoom and disappeared from below. At low angles,
 the sphere-tangent ground plane left a visible gap beneath wide models. The gap
 and the 70% peak shadow opacity are intentional.
 
-The [final model captures](visual-review/final-models.webp) show softer shading
-with readable engravings and bore detail, recognizable colors, and the grid and
-axes visible over the grounded scenes. Visual feedback prompted a modest lift
-for dim faces. The darkest faces now receive 66% of authored RGB, up from 58%,
-and faces with normals perpendicular to the light receive 83%, up from 79%.
-Fully lit faces receive 100%. GPU pixel tests confirmed the RGB ratios and alpha,
-including the translucent rendering path.
+The [final model captures](visual-review/final-models.webp) were rendered from
+`03296b6` and summarize the review of 64 model and overlay combinations. The
+engraved cube retains clear bevels, the orange plate retains its hue and bore
+detail, and the blue shell and assembly cover remain translucent with the axes
+visible through them. The grid and axes stay legible with the shadow enabled.
+
+The final curve eases the darkest angles into a 35% ambient gain while retaining
+the release's midtone and highlight contrast. Peak gain is capped at 160% and
+limited by the brightest RGB channel to prevent clipping. GPU pixel tests
+confirmed the authored RGB ratios and alpha.
 
 The [final camera captures](visual-review/final-camera.webp) show the footprint
 staying at the bottom of the enclosing sphere throughout orbit, pan, and zoom.
-The footprint follows the horizontal proportions more closely on wide models.
-The largest background change across these camera poses was 137 of 255 levels,
-matching the baseline. Near the horizon it was at most nine levels, and views
-from below matched the shadow-disabled images.
+The sheet shows 16 poses in perspective and orthographic views. The wider scenes
+were reframed to show the footprint and its clearance. The largest background
+change was 137 of 255 levels, matching the baseline. Near the horizon it was at
+most nine levels, and views from below matched the shadow-disabled images.
+The GPU audit confirmed that the shadow leaves opaque RGB and depth unchanged.
+
+The final captures satisfy the visual checks in tasks 3.1 and 3.2.
 Native-window interaction and overlay legibility at other display scales remain
 manual review items.
