@@ -25,23 +25,24 @@
 
 ### Visual review record
 
-The [baseline model captures](visual-review/baseline-models.webp) show the engraved
-XYZ cube, a saturated orange bored plate, a translucent blue shell, and an
-assembly with opaque supports and a translucent cover. The offscreen review used
-the production renderer on Apple M3 Max OpenGL 4.1. It covered all 16 combinations
-of lighting, shadow, grid, and axes per model. Lighting and shadow were toggled
-in the capture harness.
+The [pre-lighting-tuning model captures](visual-review/pre-lighting-tuning-shadows-enabled-models.webp)
+show the engraved XYZ cube, a saturated orange bored plate, a translucent blue
+shell, and an assembly with opaque supports and a translucent cover. The offscreen
+review used the production renderer on Apple M3 Max OpenGL 4.1. It covered all 16
+combinations of lighting, shadow, grid, and axes per model. The sheet shows the
+original lighting with shadows enabled alongside shadow-disabled controls.
 
-The baseline lighting revealed the engravings and bore, but the darkest faces
+The original lighting revealed the engravings and bore, but the darkest faces
 lost detail and the orange highlights shifted toward yellow as red clipped.
 The shell and cover blended with the scene. The surface grid and axes remained
 visible, though the dark shadow reduced contrast around axis markings.
 
-The [baseline camera captures](visual-review/baseline-camera.webp) show the cube
-and assembly in perspective and orthographic views. The footprints followed the
-models through orbit, pan, and zoom and disappeared from below. At low angles,
-the sphere-tangent ground plane left a visible gap beneath wide models. The gap
-and the 70% peak shadow opacity are intentional.
+The [pre-lighting-tuning camera captures](visual-review/pre-lighting-tuning-shadows-enabled-camera.webp)
+show the cube and assembly with shadows enabled in perspective and orthographic
+views. The footprints followed the models through orbit, pan, and zoom and
+disappeared from below. At low angles, the sphere-tangent ground plane left a
+visible gap beneath wide models. The gap and the 70% peak shadow opacity are
+intentional.
 
 The [final model captures](visual-review/final-models.webp) were rendered from
 `03296b6` and summarize the review of 64 model and overlay combinations. The
@@ -58,8 +59,8 @@ The [final camera captures](visual-review/final-camera.webp) show the footprint
 staying at the bottom of the enclosing sphere throughout orbit, pan, and zoom.
 The sheet shows 16 poses in perspective and orthographic views. The wider scenes
 were reframed to show the footprint and its clearance. The largest background
-change was 137 of 255 levels, matching the baseline. Near the horizon it was at
-most nine levels, and views from below matched the shadow-disabled images.
+change was 137 of 255 levels, matching the pre-tuning captures. Near the horizon
+it was at most nine levels, and views from below matched the shadow-disabled images.
 The GPU audit confirmed that the shadow leaves opaque RGB and depth unchanged.
 
 The final captures satisfy the visual checks in tasks 3.1 and 3.2.
