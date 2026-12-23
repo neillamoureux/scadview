@@ -32,6 +32,19 @@ vec3 combined_grid_color(vec3 pos, int levels, float[5] spacings, float frac_wid
     return combined_color / levels;
 }
 
+float lighting_gain(float light_alignment, vec3 rgb) {
+    const float shadow_knee = 1.0 / 3.0;
+    const float diffuse_floor = 0.5 * shadow_knee;
+    const float highlight_gain = 1.6;
+    float diffuse = clamp(0.5 + 0.5 * light_alignment, 0.0, 1.0);
+    float below_knee = max(shadow_knee - diffuse, 0.0);
+    float softened_diffuse = diffuse + below_knee * below_knee / (2.0 * shadow_knee);
+    float light = (softened_diffuse - diffuse_floor) / (1.0 - diffuse_floor);
+    float max_channel = max(max(rgb.r, rgb.g), rgb.b);
+    float peak_gain = highlight_gain / max(1.0, highlight_gain * max_channel);
+    return mix(0.35, peak_gain, light);
+}
+
 void main() {
     vec3 light_dir = normalize(vec3(-1.0, 1.0, 1.0));
     vec3 shaded_rgb = color.rgb;
@@ -42,21 +55,12 @@ void main() {
         }
     }
 
-    float light_alignment = dot(light_dir, normal);
-    float diffuse = smoothstep(-1.0, 1.0, light_alignment);
-    float steeper_diffuse = smoothstep(0.05, 0.90, diffuse);
-    float brightness = mix(0.69, 1.0, mix(diffuse, steeper_diffuse, 0.9));
-
     if (show_edges) {
         float edge_nearness = min(min(edge_detect.x, edge_detect.y), edge_detect.z);
         edge_nearness = pow(edge_nearness, 0.1);
         shaded_rgb = mix(shaded_rgb, vec3(edge_nearness), 0.5);
-    } else {
-        float highlight = smoothstep(0.90, 1.0, brightness);
-        float off_axis = 1.0 - smoothstep(0.92, 1.0, light_alignment);
-        float grazing = 1.0 - abs(normal.z);
-        brightness -= 0.04 * highlight * off_axis * grazing;
     }
+    float brightness = lighting_gain(dot(light_dir, normal), shaded_rgb);
     fragColor = vec4(shaded_rgb * brightness, color.a);
 }
 
