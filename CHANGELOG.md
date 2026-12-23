@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.2.11](https://github.com/neillamoureux/scadview/compare/v0.2.10...v0.2.11) (2026-12-23)
+
+
+### Features
+
+* improve transparent object rendering ([#181](https://github.com/neillamoureux/scadview/issues/181)) ([6c639bb](https://github.com/neillamoureux/scadview/commit/6c639bb6311c6e5c4bcf8dce3cad2f6b0db312d4))
+* soften viewport lighting and add ground shadow ([#190](https://github.com/neillamoureux/scadview/issues/190)) ([9c6f4f8](https://github.com/neillamoureux/scadview/commit/9c6f4f86764ed15b6305276ddd947fae7d2b3bd9))
+
+
+### Bug Fixes
+
+* prevent animated loads from starving commands ([7c94b01](https://github.com/neillamoureux/scadview/commit/7c94b015e099d0e63c21996403929651c01ebd9a)), closes [#183](https://github.com/neillamoureux/scadview/issues/183)
+
+
+### Refactoring
+
+* move mesh pipeline to compact payloads ([fdced79](https://github.com/neillamoureux/scadview/commit/fdced799c7028590405499dda2f28b36cd73c0a6))
+
 ## [0.2.10](https://github.com/neillamoureux/scadview/compare/v0.2.9...v0.2.10) (2026-09-08)
 
 
