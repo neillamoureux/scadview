@@ -75,6 +75,12 @@ parameter controls remain available while the error is shown.
   the right-side panel or the `View` menu. The grid is a size reference with
   minor lines at 0.1 and larger lines at 1 and 10.
 
+The viewport uses soft directional lighting to show face orientation and surface
+detail while preserving model colors and opacity. A soft shadow indicates the
+model's position and size. It sits at the bottom of the sphere enclosing the
+model's bounds, which can leave a visible gap beneath wide, shallow models. The
+shadow stays with the model as you move the camera and fades near the horizon.
+
 ### Grid
 
   ![Grid Example](images/grid.png)
