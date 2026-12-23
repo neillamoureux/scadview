@@ -5,7 +5,7 @@ The current single-light shading creates strong face contrast that can make mode
 ## What Changes
 
 - Adjust mesh shading to reduce harsh contrast while preserving readable face details and existing color and opacity behavior.
-- Add a subtle, soft ground shadow that remains positioned relative to the model as the camera moves.
+- Add a soft ground shadow at the bottom of the model's enclosing sphere so it remains positioned relative to the model as the camera moves.
 - Make the shadow fade or disappear when viewed from below.
 - Compare the appearance with representative models and viewport options, including the grid and axes.
 

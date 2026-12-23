@@ -74,7 +74,7 @@ def ground_footprint(
     center = lower + half_extent
     sphere_radius = hypot(*half_extent)
     center[2] = float(lower[2]) + (float(half_extent[2]) - sphere_radius)
-    radii = extent[:2] * np.float32(0.6) + scale * np.float32(0.15)
+    radii = np.maximum(extent[:2] * np.float32(0.80), scale * np.float32(0.09))
     return center, radii
 
 

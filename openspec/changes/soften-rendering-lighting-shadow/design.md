@@ -16,16 +16,16 @@ See proposal.md for motivation and specs/viewport-rendering/spec.md for user-vis
 ## Decisions
 
 - Tune the existing diffuse response first, using a restrained brightness range and a small ambient contribution. This keeps flat-shaded CAD faces legible and avoids introducing a material system.
-- Prototype the ground shadow as a soft elliptical footprint sized from model bounds and placed just beneath the model's lower Z extent. This avoids a shadow-map pass and keeps the implementation lightweight. A blurred silhouette can be considered later if the footprint fails representative assembly cases.
+- Size the soft elliptical footprint from the horizontal model bounds and place it at the bottom of the bounds' enclosing sphere. Use the bounds midpoint as the sphere center and half the bounds diagonal as its radius. This avoids a shadow-map pass and keeps the implementation lightweight.
 - Draw the shadow as a dedicated renderer-owned drawable before opaque geometry, with depth and blending configured so it sits on the ground plane and does not replace mesh rendering. Evaluate ordering against the existing grid and axes.
-- Derive visibility from the camera direction relative to the ground plane. Fade the shadow near the horizon and suppress it when viewed from below to avoid a detached-looking projection.
+- Preserve the 70% peak opacity and fade it linearly as the downward component of the normalized camera direction falls below 0.2. Hide the shadow for horizontal and upward directions. Keep a constant-opacity core through the inner quarter of the elliptical radius and use a smooth falloff to the edge.
 - Preserve authored mesh alpha by applying lighting only to RGB. Validate transparent meshes because their sorting and blending already use a separate path.
 
 ## Risks / Trade-offs
 
-- [Elliptical footprint may poorly represent irregular assemblies] → Compare representative examples and keep opacity low; use a silhouette technique only if the simple footprint is visibly inadequate.
-- [Ground plane may intersect models or appear detached for negative/offset geometry] → Derive placement from the rendered model bounds and apply a small scale-relative offset.
-- [Shadow can compete with grid and axes] → Review captures with those references both enabled and disabled and adjust blending and draw order.
+- [Elliptical footprint may poorly represent irregular assemblies] → Size each radius from its corresponding horizontal extent with a minimum radius for narrow models.
+- [The ground plane may sit visibly below wide, shallow geometry] → Preserve the sphere-tangent plane so the model has a consistent clearance reference. Its height follows the model bounds, including for translated geometry.
+- [Shadow can compete with grid and axes] → Review captures with those references enabled and verify that draw order keeps them legible.
 - [Lighting curve can wash out colors or alter alpha if applied incorrectly] → Clamp the diffuse contribution and change RGB channels only.
 
 ## Migration Plan

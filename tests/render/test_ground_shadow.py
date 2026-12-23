@@ -70,6 +70,15 @@ def test_shadow_plane_is_at_bottom_of_enclosing_sphere(extent, ground_z):
     assert center[2] == pytest.approx(ground_z)
 
 
+def test_shadow_footprint_stays_narrow_along_short_model_axis():
+    from scadview.render.ground_shadow import ground_footprint
+
+    _, radii = ground_footprint(np.array([(0, 0, 0), (24, 3, 2)], dtype="f4"))
+
+    assert radii[0] > 12
+    assert 1.5 < radii[1] < 3
+
+
 def test_shadow_opacity_fades_near_horizon_and_vanishes_from_below():
     from scadview.render.ground_shadow import shadow_opacity
 
