@@ -33,6 +33,8 @@ vec3 combined_grid_color(vec3 pos, int levels, float[5] spacings, float frac_wid
 }
 
 float lighting_gain(float light_alignment, vec3 rgb) {
+    // Ease deep shadows into the ambient floor. The linear highlight response
+    // keeps engraved bevels distinct as their angle to the camera-space light changes.
     const float shadow_knee = 1.0 / 3.0;
     const float diffuse_floor = 0.5 * shadow_knee;
     const float highlight_gain = 1.6;
@@ -40,6 +42,10 @@ float lighting_gain(float light_alignment, vec3 rgb) {
     float below_knee = max(shadow_knee - diffuse, 0.0);
     float softened_diffuse = diffuse + below_knee * below_knee / (2.0 * shadow_knee);
     float light = (softened_diffuse - diffuse_floor) / (1.0 - diffuse_floor);
+
+    // Limit the common RGB gain to avoid hue shifts from framebuffer clipping.
+    // OpenGL 3.3 Core, section 2.1.5, equation 2.4
+    // https://registry.khronos.org/OpenGL/specs/gl/glspec33.core.pdf#page=27
     float max_channel = max(max(rgb.r, rgb.g), rgb.b);
     float peak_gain = highlight_gain / max(1.0, highlight_gain * max_channel);
     return mix(0.35, peak_gain, light);
